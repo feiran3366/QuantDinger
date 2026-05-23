@@ -1986,12 +1986,7 @@ class TradingExecutor:
                 f"{kline_exchange_id}/{kline_market_type}"
             )
             return
-        try:
-            from app.config.data_sources import CCXTConfig
-
-            default_ex = (CCXTConfig.DEFAULT_EXCHANGE or "binance").strip().lower()
-        except Exception:
-            default_ex = "binance"
+        default_ex = "us_stock"  # CCXTConfig removed; default to US stock data source
         if mode == "signal":
             logger.info(
                 f"Strategy {strategy_id} signal mode: no exchange selected; "
@@ -3781,7 +3776,7 @@ class TradingExecutor:
                     """
                     SELECT COALESCE(SUM(COALESCE(profit, 0) - COALESCE(commission, 0)), 0) AS daily_pnl
                     FROM qd_strategy_trades
-                    WHERE strategy_id = %s AND created_at::date = CURRENT_DATE
+                    WHERE strategy_id = ? AND CAST(created_at AS DATE) = CURRENT_DATE
                     """,
                     (strategy_id,),
                 )

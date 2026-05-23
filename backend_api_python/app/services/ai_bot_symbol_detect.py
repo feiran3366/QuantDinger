@@ -38,35 +38,7 @@ from typing import Optional, Tuple
 # Order of precedence on duplicate keys: Forex > USStock > Crypto. We don't
 # have any duplicates today but the precedence is enforced in the loop below.
 
-_CRYPTO_MAP = {
-    "BTC": "BTC/USDT", "BITCOIN": "BTC/USDT",
-    "ETH": "ETH/USDT", "ETHEREUM": "ETH/USDT",
-    "SOL": "SOL/USDT", "SOLANA": "SOL/USDT",
-    "BNB": "BNB/USDT",
-    "XRP": "XRP/USDT", "RIPPLE": "XRP/USDT",
-    "DOGE": "DOGE/USDT", "DOGECOIN": "DOGE/USDT",
-    "ADA": "ADA/USDT", "CARDANO": "ADA/USDT",
-    "AVAX": "AVAX/USDT", "AVALANCHE": "AVAX/USDT",
-    "DOT": "DOT/USDT", "POLKADOT": "DOT/USDT",
-    "MATIC": "MATIC/USDT", "POLYGON": "MATIC/USDT",
-    "LINK": "LINK/USDT", "CHAINLINK": "LINK/USDT",
-    "UNI": "UNI/USDT",
-    "ATOM": "ATOM/USDT", "COSMOS": "ATOM/USDT",
-    "LTC": "LTC/USDT", "LITECOIN": "LTC/USDT",
-    "FIL": "FIL/USDT", "FILECOIN": "FIL/USDT",
-    "ARB": "ARB/USDT", "ARBITRUM": "ARB/USDT",
-    "OP": "OP/USDT", "OPTIMISM": "OP/USDT",
-    "APT": "APT/USDT", "APTOS": "APT/USDT",
-    "SUI": "SUI/USDT",
-    "PEPE": "PEPE/USDT",
-    "WIF": "WIF/USDT",
-    "NEAR": "NEAR/USDT",
-    "TRX": "TRX/USDT", "TRON": "TRX/USDT",
-    "SHIB": "SHIB/USDT", "SHIBA": "SHIB/USDT",
-    "TON": "TON/USDT",
-    "INJ": "INJ/USDT",
-    "ARB": "ARB/USDT",
-}
+_CRYPTO_MAP = {}  # Crypto detection removed — market not supported
 
 # Forex / commodities. Includes the seven major pairs, common crosses and
 # the two precious metals routinely traded as forex CFDs (XAU=gold, XAG=silver).
@@ -136,11 +108,8 @@ _ISO_FX_CODES = {
     "XAU", "XAG", "XPT", "XPD",
 }
 
-# 'BTC/USDT' or 'ETH-USDT' style explicit crypto pairs — the long-tail
-# coverage for the lookup table.
-_CRYPTO_PAIR_RE = re.compile(
-    r"\b([A-Z0-9]{2,10})\s*[/\-]?\s*(USDT|USDC|BUSD|USD|BTC|ETH)\b"
-)
+# Crypto pair regex removed — market not supported
+_CRYPTO_PAIR_RE = None
 
 # Bare 1-5 letter all-caps token that *might* be a US stock ticker.
 # We require word boundaries and uppercase to avoid matching random words.
@@ -189,16 +158,12 @@ def _lookup_table_match(tokens_upper: str) -> Optional[Tuple[str, str]]:
     """Try the explicit lookup tables in precedence order.
 
     Forex first: precious metals (XAU / GOLD) and 6-letter pairs are the
-    most ambiguous if you let crypto names match first. Then USStock, then
-    Crypto. We use the `_wbound` helper instead of `\b` so CJK-adjacent
-    tokens like '请根据XAU走势' still resolve to ('Forex', 'XAU/USD').
+    most ambiguous if you let stock names match first. Then USStock.
+    Crypto lookup removed — market not supported.
     """
     for token, sym in _FOREX_MAP.items():
         if re.search(_wbound(token), tokens_upper):
             return ("Forex", sym)
-    for token, sym in _CRYPTO_MAP.items():
-        if re.search(_wbound(token), tokens_upper):
-            return ("Crypto", sym)
     for token, sym in _USSTOCK_MAP.items():
         if re.search(_wbound(token), tokens_upper):
             return ("USStock", sym)
@@ -215,15 +180,8 @@ def _regex_forex_pair(tokens_upper: str) -> Optional[Tuple[str, str]]:
 
 
 def _regex_crypto_pair(tokens_upper: str) -> Optional[Tuple[str, str]]:
-    """Detect BTC/USDT / SOL-USDT style pairs not in the table."""
-    m = _CRYPTO_PAIR_RE.search(tokens_upper)
-    if not m:
-        return None
-    base, quote = m.group(1), m.group(2)
-    # Skip pairs that look like forex (e.g. 'EUR/USD' would have matched
-    # _regex_forex_pair already; the order in detect_market_and_symbol
-    # makes sure forex is tried first).
-    return ("Crypto", f"{base}/{quote}")
+    """Crypto pair detection removed — market not supported."""
+    return None
 
 
 def _regex_stock_ticker(tokens_upper: str) -> Optional[Tuple[str, str]]:
@@ -249,8 +207,7 @@ def detect_market_and_symbol(prompt: str) -> Optional[Tuple[str, str]]:
     Detection order is deliberate:
       1. Explicit lookup tables (Forex first to disambiguate 'XAU/USD').
       2. Forex pair regex (handles 'EUR/USD', 'EURUSD' not in the table).
-      3. Crypto pair regex (handles 'PEPE/USDT' not in the table).
-      4. US stock ticker regex (last resort: any leftover all-caps word).
+      3. US stock ticker regex (last resort: any leftover all-caps word).
     """
     norm = _normalize(prompt)
     if not norm:

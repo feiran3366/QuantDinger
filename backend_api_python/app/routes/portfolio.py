@@ -15,7 +15,8 @@ from app.services.kline import KlineService
 from app.utils.logger import get_logger
 from app.utils.db import get_db_connection
 from app.utils.auth import login_required
-from app.services.symbol_name import resolve_symbol_name, normalize_crypto_symbol
+from app.services.symbol_name import resolve_symbol_name
+# normalize_crypto_symbol import removed — Crypto market not supported
 from app.data.market_symbols_seed import get_symbol_name as seed_get_symbol_name
 
 logger = get_logger(__name__)
@@ -266,12 +267,7 @@ def add_position():
         if not market or not symbol:
             return jsonify({'code': 0, 'msg': 'Missing market or symbol', 'data': None}), 400
 
-        # Canonicalise Crypto symbols (BTC -> BTC/USDT, BTCUSDT -> BTC/USDT)
-        # so positions, watchlist and strategies all dedupe on the same key.
-        # See app.services.symbol_name.normalize_crypto_symbol for the full
-        # contract.
-        if market == 'Crypto':
-            symbol = normalize_crypto_symbol(symbol)
+        # Crypto symbol canonicalization removed — market not supported
 
         if quantity <= 0:
             return jsonify({'code': 0, 'msg': 'Quantity must be positive', 'data': None}), 400
@@ -607,7 +603,7 @@ def add_monitor():
                 """
                 INSERT INTO qd_position_monitors 
                 (user_id, name, position_ids, monitor_type, config, notification_config, is_active, next_run_at, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL '%s minutes', NOW(), NOW())
+                VALUES (?, ?, ?, ?, ?, ?, ?, current_timestamp + ? * INTERVAL '1 minute', current_timestamp, current_timestamp)
                 """,
                 (user_id, name, position_ids_json, monitor_type, config_json, notification_config_json, 
                  1 if is_active else 0, interval_minutes)
@@ -689,8 +685,8 @@ def update_monitor(monitor_id):
         
         # Add next_run_at update if interval was changed
         if next_run_interval is not None:
-            # Bind minutes to avoid SQL string interpolation; Postgres: (N || ' minutes')::interval
-            updates.append("next_run_at = NOW() + (? || ' minutes')::interval")
+            # DuckDB: multiply interval by parameter value
+            updates.append("next_run_at = current_timestamp + ? * INTERVAL '1 minute'")
             params.append(int(next_run_interval))
         
         updates.append('updated_at = NOW()')

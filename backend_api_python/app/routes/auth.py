@@ -438,20 +438,11 @@ def login_with_code():
         
         # Update last login time
         try:
-            from app.utils.db import get_db_connection
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    "UPDATE qd_users SET last_login_at = NOW() WHERE id = ?",
-                    (user['id'],)
-                )
-                db.commit()
-                affected = cur.rowcount
-                cur.close()
-                if affected == 0:
-                    logger.error(f"Failed to update last_login_at: no rows affected for user_id={user['id']}")
-                else:
-                    logger.info(f"Updated last_login_at for user_id={user['id']}")
+            from app.utils.db import execute_sql
+            execute_sql(
+                "UPDATE qd_users SET last_login_at = current_timestamp WHERE id = ?",
+                [user['id']]
+            )
         except Exception as e:
             logger.error(f"Failed to update last_login_at for user_id={user.get('id')}: {e}")
         
@@ -728,20 +719,11 @@ def register():
 
         # Update last login time (auto-login after registration)
         try:
-            from app.utils.db import get_db_connection
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    "UPDATE qd_users SET last_login_at = NOW() WHERE id = ?",
-                    (user_id,)
-                )
-                db.commit()
-                affected = cur.rowcount
-                cur.close()
-                if affected == 0:
-                    logger.error(f"Failed to update last_login_at: no rows affected for user_id={user_id}")
-                else:
-                    logger.info(f"Updated last_login_at for user_id={user_id}")
+            from app.utils.db import execute_sql
+            execute_sql(
+                "UPDATE qd_users SET last_login_at = current_timestamp WHERE id = ?",
+                [user_id]
+            )
         except Exception as e:
             logger.error(f"Failed to update last_login_at for user_id={user_id}: {e}")
         

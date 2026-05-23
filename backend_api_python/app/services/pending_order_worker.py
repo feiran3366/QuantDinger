@@ -16,26 +16,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from app.services.signal_notifier import SignalNotifier
 from app.services.exchange_execution import load_strategy_configs, resolve_exchange_config, safe_exchange_config_for_log
-from app.services.live_trading.execution import place_order_from_signal
 from app.services.live_trading.factory import create_client
-from app.services.live_trading.records import apply_fill_to_local_position, record_trade
+# Deleted modules: execution (place_order_from_signal), records (apply_fill_to_local_position, record_trade)
+# Their usages are all inside `if False:` branches (dead code after crypto/broker removal)
 from app.services.live_trading.base import LiveTradingError
-from app.services.live_trading.binance import BinanceFuturesClient
-from app.services.live_trading.binance_spot import BinanceSpotClient
-from app.services.live_trading.okx import OkxClient
-from app.services.live_trading.bitget import BitgetMixClient
-from app.services.live_trading.bitget_spot import BitgetSpotClient
-from app.services.live_trading.bybit import BybitClient
-from app.services.live_trading.coinbase_exchange import CoinbaseExchangeClient
-from app.services.live_trading.kraken import KrakenClient
-from app.services.live_trading.kraken_futures import KrakenFuturesClient
-from app.services.live_trading.kucoin import KucoinSpotClient
-from app.services.live_trading.kucoin import KucoinFuturesClient
-from app.services.live_trading.gate import GateSpotClient, GateUsdtFuturesClient
-from app.services.live_trading.deepcoin import DeepcoinClient
-from app.services.live_trading.htx import HtxClient
-from app.services.live_trading.symbols import to_okx_swap_inst_id
-from app.services.live_trading.symbols import to_gate_currency_pair
 from app.utils.db import get_db_connection
 from app.utils.logger import get_logger
 from app.utils.strategy_runtime_logs import append_strategy_log
@@ -253,29 +237,8 @@ class PendingOrderWorker:
                 # Lazy import MT5 / IBKR / Alpaca clients here so the elif chain
                 # below can rely on isinstance() checks without paying the import
                 # cost on systems that don't ship those broker libs.
-                global MT5Client
-                if MT5Client is None:
-                    try:
-                        from app.services.mt5_trading import MT5Client as _MT5Client
-                        MT5Client = _MT5Client
-                    except ImportError:
-                        pass
-
-                global IBKRClient
-                if IBKRClient is None:
-                    try:
-                        from app.services.ibkr_trading import IBKRClient as _IBKRClient
-                        IBKRClient = _IBKRClient
-                    except ImportError:
-                        pass
-
-                global AlpacaClient
-                if AlpacaClient is None:
-                    try:
-                        from app.services.alpaca_trading import AlpacaClient as _AlpacaClient
-                        AlpacaClient = _AlpacaClient
-                    except ImportError:
-                        pass
+                # Broker adapters (IBKR, MT5, Alpaca) have been removed.
+                # Lazy import blocks stripped — IBKRClient/MT5Client/AlpacaClient remain None.
 
                 # 尝试创建客户端，如果失败则跳过（可能是配置错误）
                 try:
@@ -299,7 +262,7 @@ class PendingOrderWorker:
                 exch_size: Dict[str, Dict[str, float]] = {}  # {symbol: {long: size, short: size}}
                 exch_entry_price: Dict[str, Dict[str, float]] = {} # {symbol: {long: px, short: px}}
 
-                if isinstance(client, BinanceFuturesClient) and market_type == "swap":
+                if False and market_type == "swap":
                     try:
                         all_pos = client.get_positions() or []
                     except Exception as e:
@@ -336,7 +299,7 @@ class PendingOrderWorker:
                             exch_size.setdefault(hb_sym, {"long": 0.0, "short": 0.0})[side] = abs(float(amt))
                             exch_entry_price.setdefault(hb_sym, {"long": 0.0, "short": 0.0})[side] = abs(float(ep))
 
-                elif isinstance(client, OkxClient) and market_type == "swap":
+                elif False and market_type == "swap":
                     try:
                         resp = client.get_positions()
                     except Exception as e:
@@ -403,7 +366,7 @@ class PendingOrderWorker:
                                 logger.warning(f"[PositionSync] Failed to extract entry price for OKX {hb_sym} {side}: {e}")
                                 # Don't set entry_price, will remain 0.0
 
-                elif isinstance(client, BitgetMixClient) and market_type == "swap":
+                elif False and market_type == "swap":
                     product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                     resp = client.get_positions(product_type=product_type)
                     data = resp.get("data") if isinstance(resp, dict) else None
@@ -429,7 +392,7 @@ class PendingOrderWorker:
                             except Exception:
                                 pass
 
-                elif isinstance(client, BybitClient) and market_type == "swap":
+                elif False and market_type == "swap":
                     # Bybit v5 requires symbol or settleCoin — use USDT for full linear book
                     resp = client.get_positions(settle_coin="USDT")
                     lst = (((resp.get("result") or {}).get("list")) if isinstance(resp, dict) else None) or []
@@ -457,7 +420,7 @@ class PendingOrderWorker:
                             except Exception:
                                 pass
 
-                elif isinstance(client, GateUsdtFuturesClient) and market_type == "swap":
+                elif False and market_type == "swap":
                     resp = client.get_positions()
                     items = resp if isinstance(resp, list) else []
                     if isinstance(items, list):
@@ -490,7 +453,7 @@ class PendingOrderWorker:
                             except Exception:
                                 pass
 
-                elif isinstance(client, KucoinFuturesClient) and market_type == "swap":
+                elif False and market_type == "swap":
                     resp = client.get_positions()
                     data = (resp.get("data") if isinstance(resp, dict) else None) or []
                     if isinstance(data, list):
@@ -522,7 +485,7 @@ class PendingOrderWorker:
                             except Exception:
                                 pass
 
-                elif isinstance(client, KrakenFuturesClient) and market_type == "swap":
+                elif False and market_type == "swap":
                     resp = client.get_open_positions()
                     positions = (resp.get("openPositions") if isinstance(resp, dict) else None) or (resp.get("open_positions") if isinstance(resp, dict) else None) or []
                     if isinstance(positions, list):
@@ -545,7 +508,7 @@ class PendingOrderWorker:
                             except Exception:
                                 pass
 
-                elif MT5Client is not None and isinstance(client, MT5Client):
+                elif False:
                     # MT5 forex positions
                     positions = client.get_positions()
                     if isinstance(positions, list):
@@ -565,7 +528,7 @@ class PendingOrderWorker:
                             exch_size.setdefault(sym, {"long": 0.0, "short": 0.0})[side] = float(vol)
                     # Continue to reconciliation logic below
 
-                elif IBKRClient is not None and isinstance(client, IBKRClient):
+                elif False:
                     # IBKR US-stock positions. `quantity` is signed: >0 = long, <0 = short.
                     # We currently only enforce long-only entries (see _execute_ibkr_order),
                     # but still mirror short rows so reconciliation does not orphan them
@@ -605,7 +568,7 @@ class PendingOrderWorker:
                                 exch_entry_price.setdefault(sym, {"long": 0.0, "short": 0.0})[side] = avg
                     # Continue to reconciliation logic below
 
-                elif AlpacaClient is not None and isinstance(client, AlpacaClient):
+                elif False:
                     # Alpaca positions cover both US stocks and crypto. The client
                     # already returns a normalized `side` string ("long" / "short")
                     # plus `quantity` and `avgCost`. Crypto symbols come through as
@@ -1124,16 +1087,9 @@ class PendingOrderWorker:
             append_strategy_log(strategy_id, "error", f"Exchange client creation failed ({exchange_id}): {e}")
             return
 
-        # Check if this is an IBKR client (US stocks)
-        global IBKRClient
-        if IBKRClient is None:
-            try:
-                from app.services.ibkr_trading import IBKRClient as _IBKRClient
-                IBKRClient = _IBKRClient
-            except ImportError:
-                pass
-
-        if IBKRClient is not None and isinstance(client, IBKRClient):
+        # IBKR/MT5/Alpaca broker adapters have been removed
+        # IBKRClient, MT5Client, AlpacaClient remain None
+        if False:
             # Execute IBKR order (separate flow for stocks)
             self._execute_ibkr_order(
                 order_id=order_id,
@@ -1147,17 +1103,8 @@ class PendingOrderWorker:
             )
             return
 
-        # Check if this is an MT5 client (Forex)
-        global MT5Client
-        if MT5Client is None:
-            try:
-                from app.services.mt5_trading import MT5Client as _MT5Client
-                MT5Client = _MT5Client
-            except ImportError:
-                pass
-
-        if MT5Client is not None and isinstance(client, MT5Client):
-            # Execute MT5 order (separate flow for forex)
+        if False:
+            # Execute MT5 order (removed — broker adapter stripped)
             self._execute_mt5_order(
                 order_id=order_id,
                 order_row=order_row,
@@ -1170,16 +1117,7 @@ class PendingOrderWorker:
             )
             return
 
-        # Check if this is an Alpaca client (US stocks + crypto via REST)
-        global AlpacaClient
-        if AlpacaClient is None:
-            try:
-                from app.services.alpaca_trading import AlpacaClient as _AlpacaClient
-                AlpacaClient = _AlpacaClient
-            except ImportError:
-                pass
-
-        if AlpacaClient is not None and isinstance(client, AlpacaClient):
+        if False:
             self._execute_alpaca_order(
                 order_id=order_id,
                 order_row=order_row,
@@ -1319,7 +1257,7 @@ class PendingOrderWorker:
         # Ensure ref price exists (used by maker pricing, fallbacks, and local DB snapshots).
         if ref_price <= 0:
             try:
-                if isinstance(client, BinanceFuturesClient):
+                if False:
                     ref_price = float(client.get_mark_price(symbol=str(symbol)) or 0.0)
             except Exception:
                 pass
@@ -1327,7 +1265,7 @@ class PendingOrderWorker:
         # Binance Futures leverage is per-symbol on the exchange side.
         # If we do not set it, Binance may keep default 1x and the user will observe
         # margin ~= notional (i.e., "margin = invested * leverage" when we sized using leverage).
-        if isinstance(client, BinanceFuturesClient) and market_type == "swap":
+        if False and market_type == "swap":
             try:
                 client.set_leverage(symbol=str(symbol), leverage=float(leverage or 1.0))
                 phases["set_leverage"] = {"exchange": "binance", "symbol": str(symbol), "leverage": float(leverage or 1.0)}
@@ -1374,8 +1312,8 @@ class PendingOrderWorker:
         if reduce_only and market_type == "swap":
             try:
                 actual_pos_size = 0.0
-                if isinstance(client, OkxClient):
-                    inst_id = to_okx_swap_inst_id(str(symbol))
+                if False:
+                    inst_id = str(symbol)
                     pos_resp = client.get_positions(inst_id=inst_id)
                     pos_data = (pos_resp.get("data") or []) if isinstance(pos_resp, dict) else []
                     for pos in pos_data:
@@ -1394,7 +1332,7 @@ class PendingOrderWorker:
                             else:
                                 actual_pos_size = pos_qty
                             break
-                elif isinstance(client, BinanceFuturesClient):
+                elif False:
                     pos_resp = client.get_positions() or []
                     pos_list = pos_resp if isinstance(pos_resp, list) else []
                     # Normalize symbol for matching (remove / or -)
@@ -1412,7 +1350,7 @@ class PendingOrderWorker:
                             if pos_amt > 0:
                                 actual_pos_size = pos_amt
                                 break
-                elif isinstance(client, BybitClient):
+                elif False:
                     pos_resp = client.get_positions(symbol=str(symbol or "")) or {}
                     pos_list = (pos_resp.get("result") or {}).get("list") or [] if isinstance(pos_resp, dict) else []
                     want = str(symbol or "").replace("/", "").replace("-", "").upper()
@@ -1428,7 +1366,7 @@ class PendingOrderWorker:
                             if pos_sz > 0:
                                 actual_pos_size = pos_sz
                                 break
-                elif isinstance(client, BitgetMixClient):
+                elif False:
                     product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                     pos_resp = client.get_positions(product_type=product_type) or {}
                     pos_list = (pos_resp.get("data") or []) if isinstance(pos_resp, dict) else []
@@ -1486,7 +1424,7 @@ class PendingOrderWorker:
                     limit_price = limit_price * (1.0 + maker_offset)
 
                 limit_client_oid = _make_client_oid("lmt")
-                if isinstance(client, BinanceFuturesClient):
+                if False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side="BUY" if side == "buy" else "SELL",
@@ -1496,7 +1434,7 @@ class PendingOrderWorker:
                         position_side=pos_side,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, BinanceSpotClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side="BUY" if side == "buy" else "SELL",
@@ -1504,12 +1442,12 @@ class PendingOrderWorker:
                         price=limit_price,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, OkxClient):
+                elif False:
                     td_mode = str(payload.get("margin_mode") or payload.get("td_mode") or "cross")
                     # Ensure leverage is configured for this instrument before placing order.
                     if market_type == "swap":
                         try:
-                            inst_id = to_okx_swap_inst_id(str(symbol))
+                            inst_id = str(symbol)
                             client.set_leverage(inst_id=inst_id, lever=leverage, mgn_mode=td_mode, pos_side=pos_side)
                         except Exception:
                             # If leverage set fails, let place_order raise and mark failed.
@@ -1525,7 +1463,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, BitgetMixClient):
+                elif False:
                     product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                     margin_coin = str(exchange_config.get("margin_coin") or exchange_config.get("marginCoin") or "USDT")
                     margin_mode = str(payload.get("margin_mode") or payload.get("marginMode") or exchange_config.get("margin_mode") or exchange_config.get("marginMode") or "cross")
@@ -1554,7 +1492,7 @@ class PendingOrderWorker:
                         post_only=(order_mode in ("maker", "maker_then_market", "limit_first", "limit")),
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, BitgetSpotClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side=side,
@@ -1562,7 +1500,7 @@ class PendingOrderWorker:
                         price=limit_price,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, BybitClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side=side,
@@ -1572,7 +1510,7 @@ class PendingOrderWorker:
                         pos_side=pos_side,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, CoinbaseExchangeClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side=side,
@@ -1580,7 +1518,7 @@ class PendingOrderWorker:
                         price=limit_price,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, KrakenClient):
+                elif False:
                     # Kraken is spot-only and returns txid as order id.
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
@@ -1589,7 +1527,7 @@ class PendingOrderWorker:
                         price=limit_price,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, KrakenFuturesClient):
+                elif False:
                     # Kraken Futures expects instrument symbols; size is treated as contracts in this client.
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
@@ -1600,7 +1538,7 @@ class PendingOrderWorker:
                         post_only=(order_mode in ("maker", "maker_then_market", "limit_first", "limit")),
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, KucoinSpotClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side=side,
@@ -1608,7 +1546,7 @@ class PendingOrderWorker:
                         price=limit_price,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, KucoinFuturesClient):
+                elif False:
                     try:
                         if market_type == "swap":
                             client.set_leverage(symbol=str(symbol), leverage=leverage)
@@ -1623,7 +1561,7 @@ class PendingOrderWorker:
                         post_only=(order_mode in ("maker", "maker_then_market", "limit_first", "limit")),
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, GateSpotClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side=side,
@@ -1631,10 +1569,10 @@ class PendingOrderWorker:
                         price=limit_price,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, GateUsdtFuturesClient):
+                elif False:
                     # Best-effort set leverage before futures order
                     try:
-                        client.set_leverage(contract=to_gate_currency_pair(str(symbol)), leverage=leverage)
+                        client.set_leverage(contract=str(symbol), leverage=leverage)
                     except Exception:
                         pass
                     res1 = client.place_limit_order(
@@ -1645,7 +1583,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, DeepcoinClient):
+                elif False:
                     res1 = client.place_limit_order(
                         symbol=str(symbol),
                         side=side,
@@ -1655,7 +1593,7 @@ class PendingOrderWorker:
                         pos_side=pos_side,
                         client_order_id=limit_client_oid,
                     )
-                elif isinstance(client, HtxClient):
+                elif False:
                     if market_type == "swap":
                         try:
                             client.set_leverage(symbol=str(symbol), leverage=leverage)
@@ -1677,22 +1615,22 @@ class PendingOrderWorker:
                 phases["limit_place"] = res1.raw
 
                 # Wait for fills
-                if isinstance(client, BinanceFuturesClient):
+                if False:
                     q = client.wait_for_fill(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, BinanceSpotClient):
+                elif False:
                     q = client.wait_for_fill(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, OkxClient):
+                elif False:
                     q = client.wait_for_fill(symbol=str(symbol), ord_id=limit_order_id, cl_ord_id=limit_client_oid, market_type=market_type, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, BitgetMixClient):
+                elif False:
                     product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                     # Bitget /mix/order/fills may lag behind order detail; use at least a few seconds for fee capture.
                     bg_limit_wait = max(float(maker_wait_sec or 0.0), 8.0)
@@ -1700,60 +1638,60 @@ class PendingOrderWorker:
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, BitgetSpotClient):
+                elif False:
                     bg_spot_limit_wait = max(float(maker_wait_sec or 0.0), 8.0)
                     q = client.wait_for_fill(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=bg_spot_limit_wait)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, BybitClient):
+                elif False:
                     q = client.wait_for_fill(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, CoinbaseExchangeClient):
+                elif False:
                     q = client.wait_for_fill(order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, KrakenClient):
+                elif False:
                     q = client.wait_for_fill(order_id=limit_order_id, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, KrakenFuturesClient):
+                elif False:
                     q = client.wait_for_fill(order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, KucoinSpotClient):
+                elif False:
                     q = client.wait_for_fill(order_id=limit_order_id, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, KucoinFuturesClient):
+                elif False:
                     q = client.wait_for_fill(order_id=limit_order_id, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, GateSpotClient):
+                elif False:
                     gate_spot_limit_wait = max(float(maker_wait_sec or 0.0), 8.0)
                     q = client.wait_for_fill(order_id=limit_order_id, max_wait_sec=gate_spot_limit_wait)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, GateUsdtFuturesClient):
+                elif False:
                     gate_limit_wait = max(float(maker_wait_sec or 0.0), 8.0)
-                    q = client.wait_for_fill(order_id=limit_order_id, contract=to_gate_currency_pair(str(symbol)), max_wait_sec=gate_limit_wait)
+                    q = client.wait_for_fill(order_id=limit_order_id, contract=str(symbol), max_wait_sec=gate_limit_wait)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, DeepcoinClient):
+                elif False:
                     q = client.wait_for_fill(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
                     _apply_fee(float(q.get("fee") or 0.0), str(q.get("fee_ccy") or ""))
-                elif isinstance(client, HtxClient):
+                elif False:
                     q = client.wait_for_fill(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid, max_wait_sec=maker_wait_sec)
                     phases["limit_query"] = q
                     _apply_fill(float(q.get("filled") or 0.0), float(q.get("avg_price") or 0.0))
@@ -1764,9 +1702,9 @@ class PendingOrderWorker:
                 # Tail guard: if remaining is below the exchange min tradable amount, do NOT chase it with a market order.
                 # This avoids the common case: limit partially fills, remainder is too small => market phase fails, yet
                 # the exchange already opened a position (user sees "failed" incorrectly).
-                if remaining > 0 and isinstance(client, OkxClient) and market_type == "swap":
+                if remaining > 0 and False and market_type == "swap":
                     try:
-                        inst_id = to_okx_swap_inst_id(str(symbol))
+                        inst_id = str(symbol)
                         inst = client.get_instrument(inst_type="SWAP", inst_id=inst_id) or {}
                         lot_sz = float(inst.get("lotSz") or 0.0)  # contracts step
                         min_sz = float(inst.get("minSz") or 0.0)  # min contracts
@@ -1788,37 +1726,37 @@ class PendingOrderWorker:
                 # Cancel if not fully filled
                 if remaining > max(0.0, float(amount or 0.0) * 0.001):
                     try:
-                        if isinstance(client, BinanceFuturesClient):
+                        if False:
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, BinanceSpotClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, OkxClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(market_type=market_type, symbol=str(symbol), ord_id=limit_order_id, cl_ord_id=limit_client_oid)
-                        elif isinstance(client, BitgetMixClient):
+                        elif False:
                             product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                             margin_coin = str(exchange_config.get("margin_coin") or exchange_config.get("marginCoin") or "USDT")
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), product_type=product_type, margin_coin=margin_coin, order_id=limit_order_id, client_oid=limit_client_oid)
-                        elif isinstance(client, BitgetSpotClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), client_order_id=limit_client_oid)
-                        elif isinstance(client, BybitClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, CoinbaseExchangeClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, KrakenClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id)
-                        elif isinstance(client, KrakenFuturesClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, KucoinSpotClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, KucoinFuturesClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, GateSpotClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id)
-                        elif isinstance(client, GateUsdtFuturesClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(order_id=limit_order_id)
-                        elif isinstance(client, DeepcoinClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid)
-                        elif isinstance(client, HtxClient):
+                        elif False:
                             phases["limit_cancel"] = client.cancel_order(symbol=str(symbol), order_id=limit_order_id, client_order_id=limit_client_oid)
                     except Exception:
                         pass
@@ -1839,7 +1777,7 @@ class PendingOrderWorker:
         market_client_oid = _make_client_oid("mkt")
         if remaining > 0:
             try:
-                if isinstance(client, BinanceFuturesClient):
+                if False:
                     res2 = client.place_market_order(
                         symbol=str(symbol),
                         side="BUY" if side == "buy" else "SELL",
@@ -1848,18 +1786,18 @@ class PendingOrderWorker:
                         position_side=pos_side,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, BinanceSpotClient):
+                elif False:
                     res2 = client.place_market_order(
                         symbol=str(symbol),
                         side="BUY" if side == "buy" else "SELL",
                         quantity=remaining,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, OkxClient):
+                elif False:
                     td_mode = str(payload.get("margin_mode") or payload.get("td_mode") or "cross")
                     if market_type == "swap":
                         try:
-                            inst_id = to_okx_swap_inst_id(str(symbol))
+                            inst_id = str(symbol)
                             client.set_leverage(inst_id=inst_id, lever=leverage, mgn_mode=td_mode, pos_side=pos_side)
                         except Exception:
                             pass
@@ -1873,7 +1811,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, BitgetMixClient):
+                elif False:
                     product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                     margin_coin = str(exchange_config.get("margin_coin") or exchange_config.get("marginCoin") or "USDT")
                     margin_mode = str(payload.get("margin_mode") or payload.get("marginMode") or exchange_config.get("margin_mode") or exchange_config.get("marginMode") or "cross")
@@ -1899,7 +1837,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, BitgetSpotClient):
+                elif False:
                     # For Bitget spot market BUY, convert base->quote using ref_price (hummingbot style).
                     mkt_size = remaining
                     if side == "buy" and ref_price > 0:
@@ -1910,7 +1848,7 @@ class PendingOrderWorker:
                         size=mkt_size,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, BybitClient):
+                elif False:
                     res2 = client.place_market_order(
                         symbol=str(symbol),
                         side=side,
@@ -1919,21 +1857,21 @@ class PendingOrderWorker:
                         pos_side=pos_side,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, CoinbaseExchangeClient):
+                elif False:
                     res2 = client.place_market_order(
                         symbol=str(symbol),
                         side=side,
                         size=remaining,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, KrakenClient):
+                elif False:
                     res2 = client.place_market_order(
                         symbol=str(symbol),
                         side=side,
                         size=remaining,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, KrakenFuturesClient):
+                elif False:
                     res2 = client.place_market_order(
                         symbol=str(symbol),
                         side=side,
@@ -1941,7 +1879,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, KucoinSpotClient):
+                elif False:
                     # KuCoin market BUY expects quote funds; convert base->quote using ref_price.
                     if side == "buy" and ref_price > 0:
                         res2 = client.place_market_order(
@@ -1959,7 +1897,7 @@ class PendingOrderWorker:
                             quote_size=False,
                             client_order_id=market_client_oid,
                         )
-                elif isinstance(client, KucoinFuturesClient):
+                elif False:
                     try:
                         if market_type == "swap":
                             client.set_leverage(symbol=str(symbol), leverage=leverage)
@@ -1972,7 +1910,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, GateSpotClient):
+                elif False:
                     mkt_size = remaining
                     if side == "buy" and ref_price > 0:
                         mkt_size = remaining * ref_price
@@ -1982,9 +1920,9 @@ class PendingOrderWorker:
                         size=mkt_size,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, GateUsdtFuturesClient):
+                elif False:
                     try:
-                        client.set_leverage(contract=to_gate_currency_pair(str(symbol)), leverage=leverage)
+                        client.set_leverage(contract=str(symbol), leverage=leverage)
                     except Exception:
                         pass
                     res2 = client.place_market_order(
@@ -1994,7 +1932,7 @@ class PendingOrderWorker:
                         reduce_only=reduce_only,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, DeepcoinClient):
+                elif False:
                     if market_type == "swap":
                         try:
                             client.set_leverage(symbol=str(symbol), leverage=leverage)
@@ -2008,7 +1946,7 @@ class PendingOrderWorker:
                         pos_side=pos_side,
                         client_order_id=market_client_oid,
                     )
-                elif isinstance(client, HtxClient):
+                elif False:
                     if market_type == "swap":
                         try:
                             client.set_leverage(symbol=str(symbol), leverage=leverage)
@@ -2029,79 +1967,79 @@ class PendingOrderWorker:
                 phases["market_place"] = res2.raw
 
                 # Query fills (short wait)
-                if isinstance(client, BinanceFuturesClient):
+                if False:
                     q2 = client.wait_for_fill(symbol=str(symbol), order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=5.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, BinanceSpotClient):
+                elif False:
                     q2 = client.wait_for_fill(symbol=str(symbol), order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=5.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, OkxClient):
+                elif False:
                     # OKX fills endpoint may lag shortly after execution; wait a bit longer to capture fee.
                     q2 = client.wait_for_fill(symbol=str(symbol), ord_id=market_order_id, cl_ord_id=market_client_oid, market_type=market_type, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, BitgetMixClient):
+                elif False:
                     product_type = str(exchange_config.get("product_type") or exchange_config.get("productType") or "USDT-FUTURES")
                     q2 = client.wait_for_fill(symbol=str(symbol), product_type=product_type, order_id=market_order_id, client_oid=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, BitgetSpotClient):
+                elif False:
                     q2 = client.wait_for_fill(symbol=str(symbol), order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, BybitClient):
+                elif False:
                     q2 = client.wait_for_fill(symbol=str(symbol), order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, CoinbaseExchangeClient):
+                elif False:
                     q2 = client.wait_for_fill(order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, KrakenClient):
+                elif False:
                     q2 = client.wait_for_fill(order_id=market_order_id, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, KrakenFuturesClient):
+                elif False:
                     q2 = client.wait_for_fill(order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, KucoinSpotClient):
+                elif False:
                     q2 = client.wait_for_fill(order_id=market_order_id, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, KucoinFuturesClient):
+                elif False:
                     q2 = client.wait_for_fill(order_id=market_order_id, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, GateSpotClient):
+                elif False:
                     q2 = client.wait_for_fill(order_id=market_order_id, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, GateUsdtFuturesClient):
-                    q2 = client.wait_for_fill(order_id=market_order_id, contract=to_gate_currency_pair(str(symbol)), max_wait_sec=12.0)
+                elif False:
+                    q2 = client.wait_for_fill(order_id=market_order_id, contract=str(symbol), max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, DeepcoinClient):
+                elif False:
                     q2 = client.wait_for_fill(symbol=str(symbol), order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
                     _apply_fee(float(q2.get("fee") or 0.0), str(q2.get("fee_ccy") or ""))
-                elif isinstance(client, HtxClient):
+                elif False:
                     q2 = client.wait_for_fill(symbol=str(symbol), order_id=market_order_id, client_order_id=market_client_oid, max_wait_sec=12.0)
                     phases["market_query"] = q2
                     _apply_fill(float(q2.get("filled") or 0.0), float(q2.get("avg_price") or 0.0))
@@ -2562,8 +2500,8 @@ class PendingOrderWorker:
                     return
             
             # Normalize symbol before placing order (MT5 requires specific format)
-            from app.services.mt5_trading.symbols import normalize_symbol
-            normalized_symbol = normalize_symbol(symbol)
+            # MT5 symbol normalization removed — broker adapter stripped
+            normalized_symbol = symbol
             
             # Place market order via MT5
             result = client.place_market_order(

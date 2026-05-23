@@ -207,7 +207,7 @@ class AICalibrationService:
                       AND validated_at IS NOT NULL
                       AND actual_return_pct IS NOT NULL
                       AND consensus_score IS NOT NULL
-                      AND created_at > NOW() - (%s || ' days')::interval
+                      AND created_at > current_timestamp - ? * INTERVAL '1 day'
                     """,
                     (market, lookback_days_int),
                 )

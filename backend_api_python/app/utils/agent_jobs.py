@@ -101,7 +101,7 @@ def submit_job(
             """
             INSERT INTO qd_agent_jobs
               (job_id, user_id, agent_token_id, kind, status, request, idempotency_key, created_at)
-            VALUES (%s, %s, %s, %s, 'queued', %s::jsonb, %s, %s)
+            VALUES (?, ?, ?, ?, 'queued', ?, ?, ?)
             """,
             (
                 job_id, int(user_id), agent_token_id, kind,
@@ -197,7 +197,7 @@ def _publish_progress(job_id: str, event: dict, *, terminal: bool = False) -> No
         with get_db_connection() as db:
             cur = db.cursor()
             cur.execute(
-                "UPDATE qd_agent_jobs SET progress = %s::jsonb WHERE job_id = %s",
+                "UPDATE qd_agent_jobs SET progress = ? WHERE job_id = ?",
                 (json.dumps(event, default=str), job_id),
             )
             db.commit()
@@ -267,7 +267,7 @@ def _set_result(job_id: str, result: Any) -> None:
         cur.execute(
             """
             UPDATE qd_agent_jobs
-            SET status = 'succeeded', result = %s::jsonb, finished_at = NOW()
+            SET status = 'succeeded', result = ?, finished_at = current_timestamp
             WHERE job_id = %s
             """,
             (json.dumps(result, default=str), job_id),

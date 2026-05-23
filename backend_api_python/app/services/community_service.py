@@ -1792,13 +1792,13 @@ class CommunityService:
                     # JSON 序列化有时带空格、有时不带，两种格式都试一遍。
                     cur.execute("""
                         SELECT id FROM qd_strategies_trading
-                        WHERE indicator_config::text LIKE %s
+                        WHERE CAST(indicator_config AS VARCHAR) LIKE ?
                     """, (f'%"indicator_id": {indicator_id}%',))
                     strategy_rows = cur.fetchall()
                     if not strategy_rows:
                         cur.execute("""
                             SELECT id FROM qd_strategies_trading
-                            WHERE indicator_config::text LIKE %s
+                            WHERE CAST(indicator_config AS VARCHAR) LIKE ?
                         """, (f'%"indicator_id":{indicator_id}%',))
                         strategy_rows = cur.fetchall()
 

@@ -187,61 +187,51 @@ def _builtin_specs() -> List[Dict[str, str]]:
     ]
 
 
-def seed_builtin_indicators_for_new_user(db: Any, user_id: int) -> int:
+def seed_builtin_indicators_for_new_user(user_id: int) -> int:
     """
-    注册成功后写入示例指标包。若该用户已有锚点名称指标则跳过（幂等）。
-    返回本次插入条数。
+    After registration, write sample indicator pack. Skip if anchor name already exists (idempotent).
+    Returns number of inserted items.
     """
     if not user_id:
         return 0
+    from app.utils.db import query_one, execute_sql
     now = int(time.time())
-    cur = db.cursor()
     try:
-        cur.execute(
+        row = query_one(
             """
             SELECT 1 AS x
             FROM qd_indicator_codes
             WHERE user_id = ? AND name = ?
             LIMIT 1
             """,
-            (user_id, _BUILTIN_PACK_ANCHOR_NAME),
+            [user_id, _BUILTIN_PACK_ANCHOR_NAME],
         )
-        if cur.fetchone():
+        if row:
             return 0
 
         inserted = 0
         for spec in _builtin_specs():
-            cur.execute(
+            execute_sql(
                 """
                 INSERT INTO qd_indicator_codes
                   (user_id, is_buy, end_time, name, code, description,
                    publish_to_community, pricing_type, price, preview_image, vip_free, review_status,
                    createtime, updatetime, created_at, updated_at)
-                VALUES (?, 0, 1, ?, ?, ?, 0, 'free', 0, '', FALSE, NULL, ?, ?, NOW(), NOW())
+                VALUES (?, 0, 1, ?, ?, ?, 0, 'free', 0, '', FALSE, NULL, ?, ?, current_timestamp, current_timestamp)
                 """,
-                (
+                [
                     user_id,
                     spec["name"],
                     spec["code"],
                     spec["description"],
                     now,
                     now,
-                ),
+                ],
             )
             inserted += 1
-        db.commit()
         if inserted:
             logger.info("Seeded %s builtin indicator(s) for new user_id=%s", inserted, user_id)
         return inserted
     except Exception as e:
         logger.warning("seed_builtin_indicators_for_new_user failed user_id=%s: %s", user_id, e)
-        try:
-            db.rollback()
-        except Exception:
-            pass
         return 0
-    finally:
-        try:
-            cur.close()
-        except Exception:
-            pass

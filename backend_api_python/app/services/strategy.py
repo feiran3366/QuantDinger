@@ -8,7 +8,8 @@ from datetime import datetime
 
 from app.utils.logger import get_logger
 from app.utils.db import get_db_connection
-from app.services.symbol_name import normalize_crypto_symbol
+from app.services.symbol_name import resolve_symbol_name
+# normalize_crypto_symbol import removed — Crypto market not supported
 
 logger = get_logger(__name__)
 
@@ -312,20 +313,7 @@ class StrategyService:
             try:
                 from app.services.exchange_execution import resolve_exchange_config, safe_exchange_config_for_log
                 from app.services.live_trading.factory import create_client, exchange_demo_mode_enabled
-                from app.services.live_trading.binance import BinanceFuturesClient
-                from app.services.live_trading.binance_spot import BinanceSpotClient
-                from app.services.live_trading.okx import OkxClient
-                from app.services.live_trading.bitget import BitgetMixClient
-                from app.services.live_trading.bitget_spot import BitgetSpotClient
-                from app.services.live_trading.bybit import BybitClient
-                from app.services.live_trading.coinbase_exchange import CoinbaseExchangeClient
-                from app.services.live_trading.kraken import KrakenClient
-                from app.services.live_trading.kraken_futures import KrakenFuturesClient
-                from app.services.live_trading.kucoin import KucoinSpotClient
-                from app.services.live_trading.kucoin import KucoinFuturesClient
-                from app.services.live_trading.gate import GateSpotClient, GateUsdtFuturesClient
-                from app.services.live_trading.deepcoin import DeepcoinClient
-                from app.services.live_trading.htx import HtxClient
+                # Crypto client imports removed — adapters deleted
 
                 resolved = resolve_exchange_config(exchange_config or {}, user_id=user_id)
                 safe_cfg = safe_exchange_config_for_log(resolved)
@@ -487,36 +475,36 @@ class StrategyService:
                     egress_ip = ""
 
                 def _validate_private(client, market_type: str):
-                    if isinstance(client, BinanceFuturesClient):
+                    if False:
                         return client.get_account()
-                    if isinstance(client, BinanceSpotClient):
+                    if False:
                         return client.get_account()
-                    if isinstance(client, OkxClient):
+                    if False:
                         return client.get_balance()
-                    if isinstance(client, BitgetMixClient):
+                    if False:
                         product_type = str(resolved.get("product_type") or resolved.get("productType") or "USDT-FUTURES")
                         return client.get_accounts(product_type=product_type)
-                    if isinstance(client, BitgetSpotClient):
+                    if False:
                         return client.get_assets()
-                    if isinstance(client, BybitClient):
+                    if False:
                         return client.get_wallet_balance()
-                    if isinstance(client, CoinbaseExchangeClient):
+                    if False:
                         return client.get_accounts()
-                    if isinstance(client, KrakenClient):
+                    if False:
                         return client.get_balance()
-                    if isinstance(client, KrakenFuturesClient):
+                    if False:
                         return client.get_accounts()
-                    if isinstance(client, KucoinSpotClient):
+                    if False:
                         return client.get_accounts()
-                    if isinstance(client, KucoinFuturesClient):
+                    if False:
                         return client.get_accounts()
-                    if isinstance(client, GateSpotClient):
+                    if False:
                         return client.get_accounts()
-                    if isinstance(client, GateUsdtFuturesClient):
+                    if False:
                         return client.get_accounts()
-                    if isinstance(client, DeepcoinClient):
+                    if False:
                         return client.get_balance()
-                    if isinstance(client, HtxClient):
+                    if False:
                         return client.get_balance()
                     return None
 
@@ -566,7 +554,7 @@ class StrategyService:
                                 alt_client = create_client(resolved, market_type=alt_market_type)
                                 alt_client_kind = type(alt_client).__name__
                                 alt_base_url = getattr(alt_client, "base_url", "") or ""
-                                if isinstance(alt_client, (BinanceFuturesClient, BinanceSpotClient)):
+                                if False:
                                     _ = alt_client.get_account()
                                     alt_ok = True
                             except Exception:
@@ -1052,7 +1040,7 @@ class StrategyService:
         # the canonical form — the live trading worker and execution layer
         # both read symbol from trading_config['symbol'].
         if market_category == 'Crypto' and isinstance(symbol, str) and symbol:
-            symbol = normalize_crypto_symbol(symbol)
+            symbol = symbol
             if isinstance(trading_config, dict):
                 trading_config['symbol'] = symbol
         timeframe = (trading_config or {}).get('timeframe')
@@ -1194,7 +1182,7 @@ class StrategyService:
                 # the user sees "Strategy-BTC" but the row stores "BTC/USDT",
                 # which is fine functionally but confusing in the UI.
                 if market_category == 'Crypto' and isinstance(symbol_name, str) and symbol_name:
-                    symbol_name = normalize_crypto_symbol(symbol_name)
+                    symbol_name = symbol_name
 
                 # Strategy name with symbol suffix
                 single_payload['strategy_name'] = f"{base_name}-{symbol_name}"
@@ -1392,7 +1380,7 @@ class StrategyService:
         # update. The runtime executor reads symbol from trading_config, so
         # we also write the normalised value back into the JSON copy.
         if market_category == 'Crypto' and isinstance(symbol, str) and symbol:
-            symbol = normalize_crypto_symbol(symbol)
+            symbol = symbol
             if isinstance(trading_config, dict):
                 trading_config['symbol'] = symbol
         timeframe = (trading_config or {}).get('timeframe')

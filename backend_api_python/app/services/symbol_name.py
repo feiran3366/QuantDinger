@@ -31,7 +31,7 @@ logger = get_logger(__name__)
 # Kept here as a local constant to avoid importing a routes module from a
 # service module (circular-import hazard).
 _CACHEABLE_MARKETS = frozenset({
-    'Crypto', 'USStock', 'CNStock', 'HKStock', 'Forex', 'Futures', 'MOEX',
+    'USStock', 'CNStock', 'HKStock', 'Forex', 'Futures', 'MOEX',
 })
 
 
@@ -82,70 +82,8 @@ def persist_seed_name(market: str, symbol: str, name: str) -> None:
         logger.debug("symbol-name seed persist failed for %s:%s: %s", market, symbol, e)
 
 
-# Common crypto quote currencies, ordered by how aggressively we want to detect
-# them when a user types a fused ticker like "BTCUSDT". USDT first because it
-# is by far the most common quote on the exchanges we integrate against.
-_COMMON_CRYPTO_QUOTES = (
-    'USDT', 'USDC', 'BUSD', 'USD', 'EUR', 'GBP', 'BTC', 'ETH', 'BNB',
-)
-
-
-def normalize_crypto_symbol(symbol: str) -> str:
-    """Canonicalise a crypto symbol to ``BASE/QUOTE`` form, defaulting to
-    ``BASE/USDT`` when no quote is supplied.
-
-    This is the single source of truth for the rule "in QuantDinger, a Crypto
-    symbol is always stored as ``BASE/QUOTE``". We deliberately keep it pure
-    (no ccxt / network calls) so it can be invoked from any layer — route
-    handlers, services, migrations — without dragging in heavy dependencies.
-
-    Inputs handled (all case-insensitive):
-
-    - ``BTC/USDT``       → ``BTC/USDT`` (already canonical)
-    - ``BTC/USDT:USDT``  → ``BTC/USDT`` (CCXT swap suffix stripped)
-    - ``btc/usdt``       → ``BTC/USDT`` (upper-cased)
-    - ``BTC``            → ``BTC/USDT`` (defaulted)
-    - ``BTCUSDT``        → ``BTC/USDT`` (fused → split on known quote)
-    - ``BTCUSD``         → ``BTC/USD``  (fused → split on known quote)
-    - ``""`` / ``None``  → ``""``
-
-    The downstream :class:`CryptoDataSource` has its own runtime normaliser
-    that does broadly the same thing; calling this at write-time means the
-    DB always holds the canonical form so UI, search, dedupe and joins all
-    see the same string regardless of how the user typed it.
-    """
-    if not symbol:
-        return ''
-    sym = symbol.strip()
-    if not sym:
-        return ''
-
-    # CCXT swap symbols look like ``BTC/USDT:USDT``. The trailing ``:QUOTE``
-    # marks settlement currency; for storage we collapse to the spot pair.
-    if ':' in sym:
-        sym = sym.split(':', 1)[0]
-
-    sym = sym.upper()
-
-    if '/' in sym:
-        parts = sym.split('/', 1)
-        base = parts[0].strip()
-        quote = parts[1].strip() if len(parts) > 1 else ''
-        if base and quote:
-            return f"{base}/{quote}"
-        if base:
-            return f"{base}/USDT"
-        return sym  # malformed (e.g. ``/USDT``); let downstream reject it
-
-    # Fused tickers like ``BTCUSDT``: try to peel off a known quote suffix.
-    for quote in _COMMON_CRYPTO_QUOTES:
-        if sym.endswith(quote) and len(sym) > len(quote):
-            base = sym[:-len(quote)]
-            if base:
-                return f"{base}/{quote}"
-
-    # Bare base ticker (``BTC``, ``ETH``, ``PI``...) — default to USDT pair.
-    return f"{sym}/USDT"
+# Crypto quote currencies and normalize_crypto_symbol have been removed.
+# Crypto is no longer a supported market category in Axi Quant.
 
 
 def _normalize_symbol_for_market(market: str, symbol: str) -> str:
@@ -155,8 +93,7 @@ def _normalize_symbol_for_market(market: str, symbol: str) -> str:
         return normalize_cn_code(s)
     if m == 'HKStock':
         return normalize_hk_code(s)
-    if m == 'Crypto':
-        return normalize_crypto_symbol(s)
+    # Crypto normalization removed — Crypto market no longer supported
     return s
 
 
@@ -280,16 +217,8 @@ def resolve_symbol_name(market: str, symbol: str) -> Optional[str]:
             logger.debug(f"MOEX name resolve failed: {symbol}: {e}")
         return s
 
-    # Crypto/Forex/Futures: fall back to returning the symbol itself. We
-    # intentionally do NOT cache these — persist_seed_name skips name==symbol
-    # anyway, but being explicit here documents that there's nothing to learn.
-    if m == 'Crypto':
-        if '/' in s:
-            base = s.split('/')[0].strip()
-            return base if base else None
-        return s
-
-    if m == 'Forex':
+    # Crypto no longer supported; skip crypto name resolution.
+    # Forex/Futures: fall back to returning the symbol itself.
         return s
 
     if m == 'Futures':

@@ -6,25 +6,17 @@ Powers the dashboard widgets in the user-manage page (User Management tab):
   * 30-day daily-new-users + cumulative line
   * 14-day daily active users (DAU)
 
-All queries are pure read-only and parameterless, so we run them concurrently
-inside a small thread pool — typical wall-clock on a 5k-user table is well
-under a second.
-
-The role distribution, recent signups, VIP-expiring list, and IP→country
-breakdown that used to live here were removed per product feedback; the
-endpoint is now strictly KPI + growth + activity to keep the admin landing
-page fast and unambiguous.
+All queries are pure read-only. DuckDB-compatible SQL (no PG type casts).
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List
 
-from app.utils.db import get_db_connection
+from app.utils.db import query_one, query_all
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
-
 
 # Dedicated tiny pool — we never run more than ~3 queries per request.
 _executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="user-stats")
@@ -37,8 +29,7 @@ _executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="user-stats")
 def _fetch_summary() -> Dict[str, Any]:
     """Headline numbers in a single round-trip.
 
-    Postgres FILTER (WHERE ...) lets us bundle 10 conditional counts into one
-    sequential scan of qd_users instead of 10 separate queries.
+    DuckDB supports COUNT(*) FILTER (WHERE ...) since v1.0.
     """
     sql = """
         SELECT
@@ -61,78 +52,73 @@ def _fetch_summary() -> Dict[str, Any]:
             COUNT(*) FILTER (WHERE COALESCE(status, 'active') = 'disabled')
                 AS disabled,
             COUNT(*) FILTER (WHERE vip_expires_at IS NOT NULL
-                                  AND vip_expires_at > NOW())
+                                  AND vip_expires_at > current_timestamp)
                 AS vip_total,
             COUNT(*) FILTER (WHERE vip_expires_at IS NOT NULL
-                                  AND vip_expires_at > NOW()
-                                  AND vip_expires_at <= NOW() + INTERVAL '7 days')
+                                  AND vip_expires_at > current_timestamp
+                                  AND vip_expires_at <= current_timestamp + INTERVAL '7 days')
                 AS vip_expiring_7d
         FROM qd_users
     """
-    with get_db_connection() as db:
-        cur = db.cursor()
-        cur.execute(sql)
-        row = cur.fetchone() or {}
-        cur.close()
-    return {k: int(v or 0) for k, v in row.items()}
+    row = query_one(sql)
+    if row is None:
+        return {}
+    if isinstance(row, dict):
+        return {k: int(v or 0) for k, v in row.items()}
+    # tuple result
+    col_names = ['total', 'today_new', 'yesterday_new', 'week_new', 'month_new',
+                 'active_today', 'active_week', 'disabled', 'vip_total', 'vip_expiring_7d']
+    return {col_names[i]: int(row[i] or 0) for i in range(len(row))}
 
 
 def _fetch_growth(days: int = 30) -> List[Dict[str, Any]]:
     """Return a dense `days`-long series: [{date, new_users, cumulative}].
 
-    `generate_series` guarantees the array always has exactly `days` entries
-    even when nobody registered on a given day — the frontend chart code
-    doesn't have to backfill zeros.
+    DuckDB generate_series produces dates directly when using date inputs.
     """
-    span = max(1, int(days)) - 1  # inclusive endpoints, so e.g. 30d -> 29 step
+    span = max(1, int(days)) - 1
+
     sql = """
         WITH series AS (
             SELECT generate_series(
-                CURRENT_DATE - (INTERVAL '1 day' * ?),
+                CURRENT_DATE - ? * INTERVAL '1 day',
                 CURRENT_DATE,
                 INTERVAL '1 day'
-            )::date AS d
+            ) AS d
         ),
         per_day AS (
-            SELECT DATE(created_at) AS d, COUNT(*)::int AS n
+            SELECT CAST(created_at AS DATE) AS d, COUNT(*) AS n
             FROM qd_users
-            WHERE created_at >= CURRENT_DATE - (INTERVAL '1 day' * ?)
-            GROUP BY DATE(created_at)
+            WHERE created_at >= CURRENT_DATE - ? * INTERVAL '1 day'
+            GROUP BY CAST(created_at AS DATE)
         )
         SELECT
-            TO_CHAR(s.d, 'YYYY-MM-DD') AS date,
-            COALESCE(p.n, 0)           AS new_users
+            CAST(s.d AS VARCHAR) AS date,
+            COALESCE(p.n, 0)     AS new_users
         FROM series s
         LEFT JOIN per_day p ON p.d = s.d
         ORDER BY s.d
     """
-    with get_db_connection() as db:
-        cur = db.cursor()
-        cur.execute(sql, (span, span))
-        rows = cur.fetchall() or []
-        cur.close()
+    rows = query_all(sql, [span, span]) or []
 
-    # Pre-compute the running total starting from the user count *before* the
-    # window so the cumulative line reflects real platform size, not just the
-    # 30-day delta. Cheap enough to do server-side; saves a round-trip.
+    # Pre-compute the running total starting from the user count *before* the window
     base_sql = """
-        SELECT COUNT(*)::int AS c
+        SELECT COUNT(*) AS c
         FROM qd_users
-        WHERE created_at < CURRENT_DATE - (INTERVAL '1 day' * ?)
+        WHERE created_at < CURRENT_DATE - ? * INTERVAL '1 day'
     """
-    with get_db_connection() as db:
-        cur = db.cursor()
-        cur.execute(base_sql, (span,))
-        base_row = cur.fetchone() or {}
-        cur.close()
-    cumulative = int(base_row.get('c') or 0)
+    base_row = query_one(base_sql, [span])
+    cumulative = 0
+    if base_row:
+        cumulative = int(base_row.get('c') if isinstance(base_row, dict) else base_row[0])
 
     out: List[Dict[str, Any]] = []
     for r in rows:
-        n = int(r.get('new_users') or 0)
+        n = int(r.get('new_users') if isinstance(r, dict) else r[1] if len(r) > 1 else 0)
         cumulative += n
+        date_val = r.get('date') if isinstance(r, dict) else r[0] if len(r) > 0 else ''
         out.append({
-            'date': r.get('date'),
+            'date': date_val,
             'new_users': n,
             'cumulative': cumulative,
         })
@@ -140,42 +126,33 @@ def _fetch_growth(days: int = 30) -> List[Dict[str, Any]]:
 
 
 def _fetch_active_trend(days: int = 14) -> List[Dict[str, Any]]:
-    """Daily active users (DAU) for the last `days` days based on last_login_at.
-
-    `last_login_at` is rewritten on every login so this is approximate — a
-    user who logged in 3 days ago will only show up on the day-3 bucket, not
-    earlier. Good enough for an admin "is the platform alive" glance.
-    """
+    """Daily active users (DAU) for the last `days` days based on last_login_at."""
     span = max(1, int(days)) - 1
     sql = """
         WITH series AS (
             SELECT generate_series(
-                CURRENT_DATE - (INTERVAL '1 day' * ?),
+                CURRENT_DATE - ? * INTERVAL '1 day',
                 CURRENT_DATE,
                 INTERVAL '1 day'
-            )::date AS d
+            ) AS d
         ),
         per_day AS (
-            SELECT DATE(last_login_at) AS d, COUNT(*)::int AS n
+            SELECT CAST(last_login_at AS DATE) AS d, COUNT(*) AS n
             FROM qd_users
             WHERE last_login_at IS NOT NULL
-              AND last_login_at >= CURRENT_DATE - (INTERVAL '1 day' * ?)
-            GROUP BY DATE(last_login_at)
+              AND last_login_at >= CURRENT_DATE - ? * INTERVAL '1 day'
+            GROUP BY CAST(last_login_at AS DATE)
         )
-        SELECT TO_CHAR(s.d, 'YYYY-MM-DD') AS date,
-               COALESCE(p.n, 0)           AS active_users
+        SELECT CAST(s.d AS VARCHAR) AS date,
+               COALESCE(p.n, 0)     AS active_users
         FROM series s
         LEFT JOIN per_day p ON p.d = s.d
         ORDER BY s.d
     """
-    with get_db_connection() as db:
-        cur = db.cursor()
-        cur.execute(sql, (span, span))
-        rows = cur.fetchall() or []
-        cur.close()
+    rows = query_all(sql, [span, span]) or []
     return [{
-        'date': r.get('date'),
-        'active_users': int(r.get('active_users') or 0)
+        'date': r.get('date') if isinstance(r, dict) else r[0],
+        'active_users': int(r.get('active_users') if isinstance(r, dict) else r[1] or 0)
     } for r in rows]
 
 

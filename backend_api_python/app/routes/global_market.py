@@ -46,7 +46,8 @@ from app.utils.auth import login_required
 from app.data_providers import (
     cached_or_compute, set_cached, clear_cache, invalidate,
 )
-from app.data_providers.crypto import fetch_crypto_prices
+# Crypto data provider removed
+from app.data_providers.forex import fetch_forex_pairs
 from app.data_providers.forex import fetch_forex_pairs
 from app.data_providers.commodities import fetch_commodities
 from app.data_providers.indices import fetch_stock_indices
@@ -80,7 +81,6 @@ def _compute_market_overview():
         futures = {
             executor.submit(fetch_stock_indices): "indices",
             executor.submit(fetch_forex_pairs): "forex",
-            executor.submit(fetch_crypto_prices): "crypto",
             executor.submit(fetch_commodities): "commodities",
         }
         for future in as_completed(futures):
@@ -93,9 +93,9 @@ def _compute_market_overview():
                 result[key] = []
 
     logger.info(
-        "Market overview compute: indices=%d, forex=%d, crypto=%d, commodities=%d",
+        "Market overview compute: indices=%d, forex=%d, commodities=%d",
         len(result["indices"]), len(result["forex"]),
-        len(result["crypto"]), len(result["commodities"]),
+        len(result["commodities"]),
     )
 
     # Also seed the per-section caches so any standalone endpoint that
@@ -103,7 +103,7 @@ def _compute_market_overview():
     # the same fetch.
     set_cached("stock_indices", result["indices"])
     set_cached("forex_pairs", result["forex"])
-    set_cached("crypto_prices", result["crypto"])
+    # Crypto prices caching removed
     return result
 
 

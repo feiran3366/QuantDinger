@@ -24,15 +24,11 @@ from typing import Dict, Optional, Set
 # ---------------------------------------------------------------------------
 # Canonical sets
 # ---------------------------------------------------------------------------
-
-# All crypto exchanges QuantDinger has wired up in live_trading/factory.py.
-# Each is assumed to support both spot and swap unless noted otherwise.
-_CRYPTO_EXCHANGES_SPOT_AND_SWAP: Set[str] = {
-    "binance", "okx", "bitget", "bybit",
-    "kraken", "kucoin", "gate", "deepcoin", "htx",
-}
-# Coinbase Exchange API is institutional spot-only on our side.
-_CRYPTO_EXCHANGES_SPOT_ONLY: Set[str] = {"coinbaseexchange"}
+# Crypto exchange adapters have been removed. The sets below are empty
+# placeholders kept for structural compatibility; they will be repopulated
+# when new broker adapters are added.
+_CRYPTO_EXCHANGES_SPOT_AND_SWAP: Set[str] = set()
+_CRYPTO_EXCHANGES_SPOT_ONLY: Set[str] = set()
 
 
 def _build_broker_markets() -> Dict[str, Dict[str, Set[str]]]:
@@ -45,13 +41,9 @@ def _build_broker_markets() -> Dict[str, Dict[str, Set[str]]]:
         "ibkr": {"USStock": {"spot"}},
         # Forex via MetaTrader 5 terminal (local desktop only)
         "mt5": {"Forex": {"spot"}},
-        # Alpaca: REST broker for US equities + crypto.
-        # Crypto is *spot only* on Alpaca - they have no perpetual / margin
-        # crypto product, so a 'swap' market_type is impossible regardless of
-        # what we implement.
+        # Alpaca: REST broker for US equities (crypto removed).
         "alpaca": {
             "USStock": {"spot"},
-            "Crypto": {"spot"},
         },
     }
     for ex in _CRYPTO_EXCHANGES_SPOT_AND_SWAP:
@@ -82,17 +74,16 @@ LONG_ONLY_BROKERS: Set[str] = {"ibkr", "alpaca"}
 #               + gap risk makes it impractical outside crypto perpetuals.
 #   dca / trend: long-only by nature, fine on every market we support.
 BOT_TYPE_MARKETS: Dict[str, Set[str]] = {
-    "grid":       {"Crypto", "Forex"},
-    "martingale": {"Crypto"},
-    "dca":        {"Crypto", "USStock", "Forex"},
-    "trend":      {"Crypto", "USStock", "Forex"},
+    "grid":       {"Forex"},
+    "dca":        {"USStock", "Forex"},
+    "trend":      {"USStock", "Forex"},
 }
 
 
 # Markets we recognize as legal canonical values. Anything outside this set
 # is considered analysis/backtest-only (e.g. CNStock, HKStock, MOEX, Futures
 # generic) and may not be used for live strategies.
-LIVE_MARKET_CATEGORIES: Set[str] = {"Crypto", "USStock", "Forex"}
+LIVE_MARKET_CATEGORIES: Set[str] = {"USStock", "Forex"}
 
 
 # ---------------------------------------------------------------------------
@@ -221,14 +212,6 @@ def validate_strategy_config(
     if mc and mt:
         allowed_mts = allowed_market_types(ex, mc)
         if mt not in allowed_mts:
-            # Special-case the most common confusion so the error is helpful.
-            if ex == "alpaca" and mc == "Crypto" and mt == "swap":
-                raise ValueError(
-                    "Alpaca crypto desk is spot-only (no perpetual / margin "
-                    "product). Got market_type='swap'. Set market_type='spot', "
-                    "or to trade crypto perpetuals use Binance/OKX/Bybit/"
-                    "Bitget with market_type='swap'."
-                )
             raise ValueError(
                 f"{ex.upper()} + {mc} does not support market_type='{mt}'. "
                 f"Allowed: {sorted(allowed_mts)}."
@@ -239,18 +222,8 @@ def validate_strategy_config(
         raise ValueError(
             f"{ex.upper()} live execution in QuantDinger is currently "
             f"long-only (got trade_direction='{td}'). For short selling "
-            f"please use a perpetual-swap crypto exchange "
-            f"(Binance/OKX/Bybit/Bitget) for crypto, or MT5 for forex. "
+            f"please use MT5 for forex. "
             f"Stock short selling on IBKR/Alpaca is not yet implemented."
-        )
-
-    # Rule 6: crypto short requires swap.
-    # Forex on MT5 stores market_type='spot' but is naturally bidirectional
-    # (short = SELL), so this rule only applies to crypto markets.
-    if mc == "Crypto" and td == "short" and mt and mt != "swap":
-        raise ValueError(
-            f"Short selling crypto requires market_type='swap', got '{mt}'. "
-            "Crypto spot markets cannot be shorted - use a perpetual contract."
         )
 
     # Rule 7: bot_type compatibility.

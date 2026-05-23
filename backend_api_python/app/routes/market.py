@@ -22,7 +22,7 @@ from app.data.market_symbols_seed import (
     search_symbols as seed_search_symbols,
     get_symbol_name as seed_get_symbol_name
 )
-from app.services.symbol_name import resolve_symbol_name, persist_seed_name, normalize_crypto_symbol
+from app.services.symbol_name import resolve_symbol_name, persist_seed_name
 from app.utils.market_visibility import is_market_visible, filter_market_items
 
 logger = get_logger(__name__)
@@ -31,7 +31,7 @@ logger = get_logger(__name__)
 # we never persist a watchlist row whose market the rest of the system can't
 # understand. Frontend's market-tab list must stay a subset of this set.
 VALID_MARKETS = frozenset({
-    'Crypto', 'USStock', 'CNStock', 'HKStock', 'Forex', 'Futures', 'MOEX',
+    'USStock', 'CNStock', 'HKStock', 'Forex', 'Futures', 'MOEX',
 })
 
 # A-share ticker format: exactly 6 digits (e.g. 000159, 600519, 300750).
@@ -67,22 +67,13 @@ def _validate_watchlist_pair(market: str, symbol: str) -> Optional[str]:
             f"Symbol '{symbol}' looks like a Hong Kong stock; "
             f"market must be HKStock, not {market}"
         )
-    # Crypto symbols are canonicalised to BASE/QUOTE upstream of this check
-    # (see add_watchlist / remove_watchlist). If we still land here without a
-    # ``/`` it means normalise_crypto_symbol produced something unusable —
-    # better to refuse than to silently persist a malformed pair.
-    if market == 'Crypto' and '/' not in symbol:
-        return (
-            f"Crypto symbol '{symbol}' must be a BASE/QUOTE pair (e.g. BTC/USDT). "
-            f"If you meant the bare base, retry — the server now expands it for you."
-        )
     return None
 
 
 # Markets where we trust the name-resolution chain enough to reject any symbol
 # whose name cannot be resolved. For equities the seed table + yfinance /
 # Finnhub / Tencent quote cover the universe well, so "no name" reliably means
-# "doesn't exist in this market". For Crypto/Forex/Futures/MOEX the resolver
+# "doesn't exist in this market". For Forex/Futures/MOEX the resolver
 # returns the symbol itself as a fallback (no real existence signal), so we
 # skip the existence check there and rely on format validation alone.
 _NAME_REQUIRED_MARKETS = frozenset({'USStock', 'CNStock', 'HKStock'})
@@ -203,7 +194,7 @@ def get_market_types():
     user-facing market lists stay in lock-step.
     """
     # Keep a stable UX order; CN/HK near US; MOEX last (niche vs crypto/FX/futures).
-    desired_order = ['USStock', 'CNStock', 'HKStock', 'Crypto', 'Forex', 'Futures', 'MOEX']
+    desired_order = ['USStock', 'CNStock', 'HKStock', 'Forex', 'Futures', 'MOEX']
     order_rank = {v: i for i, v in enumerate(desired_order)}
 
     def _normalize_item(x):
@@ -287,10 +278,6 @@ def search_symbols():
 
         out = seed_search_symbols(market=market, keyword=keyword, limit=limit)
 
-        if market == 'Crypto' and len(out) < 3:
-            extra = _search_crypto_exchange(keyword, limit - len(out), {r['symbol'] for r in out})
-            out.extend(extra)
-
         return jsonify({'code': 1, 'msg': 'success', 'data': out})
     except Exception as e:
         logger.error(f"search_symbols failed: {str(e)}")
@@ -298,58 +285,6 @@ def search_symbols():
         return jsonify({'code': 0, 'msg': str(e), 'data': []}), 500
 
 
-_crypto_markets_cache: dict = {"data": None, "ts": 0}
-
-
-def _search_crypto_exchange(keyword: str, limit: int, existing: set) -> list:
-    """
-    Dynamically search exchange (via CCXT) for crypto pairs matching keyword.
-    Caches the full market list for 4 hours to avoid repeated API calls.
-    """
-    if limit <= 0:
-        return []
-    try:
-        import ccxt  # type: ignore
-        from app.config.data_sources import CCXTConfig
-
-        now = time.time()
-        if _crypto_markets_cache["data"] and now - _crypto_markets_cache["ts"] < 14400:
-            markets = _crypto_markets_cache["data"]
-        else:
-            exchange_cls = getattr(ccxt, CCXTConfig.DEFAULT_EXCHANGE, None) or ccxt.gate
-            ex = exchange_cls()
-            ex.load_markets()
-            markets = []
-            for sym, info in ex.markets.items():
-                if not info.get("active"):
-                    continue
-                quote = info.get("quote", "")
-                if quote != "USDT":
-                    continue
-                markets.append({
-                    "symbol": sym,
-                    "base": info.get("base", ""),
-                    "name": info.get("base", sym),
-                })
-            _crypto_markets_cache["data"] = markets
-            _crypto_markets_cache["ts"] = now
-            logger.info("Cached %d USDT crypto pairs from %s", len(markets), CCXTConfig.DEFAULT_EXCHANGE)
-
-        kw = keyword.upper().replace("/USDT", "").replace("/", "")
-        results = []
-        for m in markets:
-            sym = m["symbol"]
-            if sym in existing:
-                continue
-            base_up = m["base"].upper()
-            if kw in base_up or kw in sym.upper():
-                results.append({"market": "Crypto", "symbol": sym, "name": m["name"]})
-                if len(results) >= limit:
-                    break
-        return results
-    except Exception as e:
-        logger.debug("_search_crypto_exchange failed: %s", e)
-        return []
 
 @market_bp.route('/symbols/hot', methods=['GET'])
 def get_hot_symbols():
@@ -422,18 +357,7 @@ def add_watchlist():
         if not market or not symbol:
             return jsonify({'code': 0, 'msg': 'Missing market or symbol', 'data': None}), 400
 
-        # Canonicalise Crypto to BASE/QUOTE *before* validation and storage so
-        # the DB never holds a mix of "BTC" and "BTC/USDT" rows for the same
-        # underlying pair. Other markets pass through unchanged.
-        if market == 'Crypto':
-            symbol = normalize_crypto_symbol(symbol)
-
-        # Reject implausible (market, symbol) pairs at the edge. Without this,
-        # the frontend's "search returned nothing → reuse current tab as market"
-        # fallback (see ai-analysis/index.vue searchSymbolsInModal) silently
-        # persisted things like {market='Crypto', symbol='000159'}, which then
-        # caused recurring binance / yfinance / TwelveData "symbol not found"
-        # noise and burned through paid API quota every polling tick.
+        # Reject implausible (market, symbol) pairs at the edge.
         validation_err = _validate_watchlist_pair(market, symbol)
         if validation_err:
             logger.info(
@@ -517,16 +441,7 @@ def remove_watchlist():
         if not raw_symbol:
             return jsonify({'code': 0, 'msg': 'Missing symbol', 'data': None}), 400
 
-        # For Crypto, the new write path canonicalises everything to BASE/QUOTE
-        # before INSERT, so for any row created after stage A the target shape
-        # is the normalised one. But legacy rows can still be stored as the
-        # bare base ("BTC") — the frontend reads that raw value back from the
-        # DB and sends it here on delete. Without a fallback we'd canonicalise
-        # to "BTC/USDT" and silently fail to delete the legacy "BTC" row,
-        # leaving the user clicking a no-op delete button.
-        canonical_symbol = (
-            normalize_crypto_symbol(raw_symbol) if market == 'Crypto' else raw_symbol
-        )
+        canonical_symbol = raw_symbol
 
         with get_db_connection() as db:
             cur = db.cursor()

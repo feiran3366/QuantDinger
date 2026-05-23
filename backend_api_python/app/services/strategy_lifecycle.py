@@ -10,7 +10,7 @@ from __future__ import annotations
 import threading
 from typing import Set
 
-from app.utils.db import get_db_connection
+from app.utils.db import execute_sql
 from app.utils.logger import get_logger
 from app.utils.strategy_runtime_logs import append_strategy_log
 
@@ -28,18 +28,12 @@ def is_fatal_exchange_error(msg: str) -> bool:
     if "unsupported market type" in m or "unsupported market" in m:
         return True
     tokens = (
-        "binance http 401",
         '"code":-2015',
         "-2015",
-        "okx http 401",
-        '"code":"50111"',
-        "50111",
         "invalid api-key",
         "invalid api key",
-        "invalid ok-access-key",
         "invalid ip",
         "invalid_ip",
-        "40018",
         "permissions for action",
         "unauthorized",
         "forbidden",
@@ -51,13 +45,7 @@ def is_fatal_exchange_error(msg: str) -> bool:
         "connection refused",
         "connect call failed",
         "errno 111",
-        "make sure api port on tws",
-        "failed to connect to ibkr",
-        "ibkr connection failed",
         "live trading error",
-        "single-asset collateral mode is temporarily unavailable",
-        "disabled ibkr",
-        "已关闭 ibkr",
     )
     return any(t in m for t in tokens)
 
@@ -97,14 +85,10 @@ def auto_stop_live_strategy(
         pass
 
     try:
-        with get_db_connection() as db:
-            cur = db.cursor()
-            cur.execute(
-                "UPDATE qd_strategies_trading SET status = 'stopped' WHERE id = %s",
-                (sid,),
-            )
-            db.commit()
-            cur.close()
+        execute_sql(
+            "UPDATE qd_strategies_trading SET status = 'stopped' WHERE id = ?",
+            [sid],
+        )
     except Exception as e:
         logger.warning("auto_stop: DB update failed for strategy %s: %s", sid, e)
 

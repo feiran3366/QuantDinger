@@ -25,18 +25,16 @@ def get_broker_market_policy():
           "broker_markets": {
               "ibkr":   {"USStock": ["spot"]},
               "mt5":    {"Forex":   ["spot"]},
-              "alpaca": {"USStock": ["spot"], "Crypto": ["spot"]},
-              "binance": {"Crypto":  ["spot", "swap"]},
+              "alpaca": {"USStock": ["spot"]},
               ...
           },
           "long_only_brokers": ["alpaca", "ibkr"],
           "bot_type_markets": {
-              "grid":       ["Crypto", "Forex"],
-              "martingale": ["Crypto"],
-              "dca":        ["Crypto", "Forex", "USStock"],
-              "trend":      ["Crypto", "Forex", "USStock"]
+              "grid":       ["Forex"],
+              "dca":        ["Forex", "USStock"],
+              "trend":      ["Forex", "USStock"]
           },
-          "live_market_categories": ["Crypto", "Forex", "USStock"]
+          "live_market_categories": ["Forex", "USStock"]
         }
       }
     """

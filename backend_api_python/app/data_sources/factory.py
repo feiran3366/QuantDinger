@@ -12,8 +12,6 @@ logger = get_logger(__name__)
 
 # 小写 / 别名 -> 与 _create_source 一致的 PascalCase key
 _MARKET_ALIASES: Dict[str, str] = {
-    "crypto": "Crypto",
-    "cryptocurrency": "Crypto",
     "forex": "Forex",
     "fx": "Forex",
     "usstock": "USStock",
@@ -35,32 +33,30 @@ class DataSourceFactory:
     数据源工厂。
     K 线 / 报价 使用哪个接口完全由调用方传入的 market（与自选分类一致）决定，不做根据 symbol 字符串的推断。
     """
-    
+
     _sources: Dict[str, BaseDataSource] = {}
-    
+
     # Markets that pass through normalize_market unchanged.
-    _CANONICAL_MARKETS = ("Crypto", "Forex", "Futures", "USStock", "CNStock", "HKStock", "MOEX")
+    _CANONICAL_MARKETS = ("Forex", "Futures", "USStock", "CNStock", "HKStock", "MOEX")
 
     @classmethod
     def normalize_market(cls, market: str) -> str:
         """
         Normalize a market category string.
 
-        IMPORTANT: empty / unknown input used to silently degrade to "Crypto",
-        which made stock symbols like TSLA quietly route to CCXT/Coinbase. We
-        keep that fallback for backward compatibility (some callers still rely
-        on it) but emit a loud WARNING so the misroute is no longer invisible.
-        Always pass a real market category from the caller.
+        Empty / unknown input falls back to "USStock" (changed from "Crypto"
+        which was the legacy default). Always pass a real market category from
+        the caller.
         """
         if not market:
             logger.warning(
                 "DataSourceFactory.normalize_market(): empty market category — "
-                "falling back to 'Crypto'. Caller MUST supply an explicit market "
-                "(USStock / Forex / Futures / Crypto / CNStock / HKStock / MOEX). "
+                "falling back to 'USStock'. Caller MUST supply an explicit market "
+                "(USStock / Forex / Futures / CNStock / HKStock / MOEX). "
                 "This fallback is deprecated and will become a hard error.",
                 stack_info=False,
             )
-            return "Crypto"
+            return "USStock"
         raw = str(market).strip()
         if raw in cls._CANONICAL_MARKETS:
             return raw
@@ -78,10 +74,10 @@ class DataSourceFactory:
     def get_source(cls, market: str) -> BaseDataSource:
         """
         获取指定市场的数据源
-        
+
         Args:
-            market: 市场类型 (Crypto, USStock, Forex, Futures)
-            
+            market: 市场类型 (USStock, Forex, Futures, CNStock, HKStock, MOEX)
+
         Returns:
             数据源实例
         """
@@ -95,35 +91,32 @@ class DataSourceFactory:
         """
         Backward compatible alias used by older code paths.
 
-        Some modules historically called `get_data_source("binance")` to fetch a crypto data source.
-        In the localized Python backend we primarily use `get_source("Crypto")`.
+        Some modules historically called `get_data_source("binance")` to fetch
+        a crypto data source. Crypto data sources have been removed; those
+        callers should migrate to `get_source(market)` with an explicit market
+        category. Unknown aliases now default to USStock instead of Crypto.
         """
         key = (name or "").strip().lower()
-        if key in ("crypto", "binance", "okx", "bybit", "bitget", "kucoin", "gate", "mexc", "kraken", "coinbase", "alpaca_crypto"):
-            return cls.get_source("Crypto")
         if key in ("futures",):
             return cls.get_source("Futures")
         if key in ("forex", "fx", "mt5"):
             return cls.get_source("Forex")
         if key in ("usstock", "us_stocks", "stock", "stocks", "ibkr", "alpaca"):
             return cls.get_source("USStock")
-        # Unknown alias — log and default to Crypto (legacy behavior). Callers
+        # Unknown alias — log and default to USStock. Callers
         # should migrate to the explicit `get_source(market)` API.
         logger.warning(
             "DataSourceFactory.get_data_source(%r): unknown alias — falling back "
-            "to Crypto. Migrate caller to get_source(market) with an explicit "
+            "to USStock. Migrate caller to get_source(market) with an explicit "
             "market category.",
             name,
         )
-        return cls.get_source("Crypto")
-    
+        return cls.get_source("USStock")
+
     @classmethod
     def _create_source(cls, market: str) -> BaseDataSource:
         """创建数据源实例"""
-        if market == 'Crypto':
-            from app.data_sources.crypto import CryptoDataSource
-            return CryptoDataSource()
-        elif market == 'CNStock':
+        if market == 'CNStock':
             from app.data_sources.cn_stock import CNStockDataSource
             return CNStockDataSource()
         elif market == 'HKStock':
@@ -143,7 +136,7 @@ class DataSourceFactory:
             return MOEXDataSource()
         else:
             raise UnsupportedMarketError(market)
-    
+
     @classmethod
     def get_kline(
         cls,
@@ -153,12 +146,10 @@ class DataSourceFactory:
         limit: int,
         before_time: Optional[int] = None,
         after_time: Optional[int] = None,
-        exchange_id: Optional[str] = None,
-        market_type: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """
         获取K线数据的便捷方法
-        
+
         Args:
             market: 市场类型
             symbol: 交易对/股票代码
@@ -166,65 +157,38 @@ class DataSourceFactory:
             limit: 数据条数
             before_time: 获取此时间之前的数据
             after_time: 可选，Unix 秒，K 线 time 需 >= 此值（回测左边界）
-            exchange_id: 加密货币运行中策略 — 与策略绑定的交易所 (binance/okx/...)
-            market_type: 加密货币运行中策略 — spot 或 swap
-            
+
         Returns:
             K线数据列表
         """
         try:
             m = cls.normalize_market(market or "")
-            source = cls._resolve_source(m, exchange_id=exchange_id, market_type=market_type)
+            source = cls.get_source(m)
             klines = source.get_kline(symbol, timeframe, limit, before_time, after_time)
-            
+
             # 确保数据按时间排序
             klines.sort(key=lambda x: x['time'])
-            
+
             return klines
         except Exception as e:
             logger.error(f"Failed to fetch K-lines {market}:{symbol} (normalized={cls.normalize_market(market or '')}) - {str(e)}")
             return []
-    
-    @classmethod
-    def _resolve_source(
-        cls,
-        market: str,
-        *,
-        exchange_id: Optional[str] = None,
-        market_type: Optional[str] = None,
-    ) -> BaseDataSource:
-        """Pick data source; crypto live strategies may scope to execution exchange."""
-        if market == "Crypto" and (exchange_id or "").strip():
-            from app.data_sources.crypto import CryptoDataSource
-
-            mt = (market_type or "swap").strip().lower()
-            if mt in ("futures", "future", "perp", "perpetual"):
-                mt = "swap"
-            return CryptoDataSource.for_exchange(str(exchange_id).strip().lower(), mt)
-        return cls.get_source(market)
 
     @classmethod
-    def get_ticker(cls, market: str, symbol: str, exchange_id: Optional[str] = None, market_type: Optional[str] = None) -> Dict[str, Any]:
+    def get_ticker(cls, market: str, symbol: str) -> Dict[str, Any]:
         """
         获取实时报价的便捷方法
-        
+
         Args:
             market: 市场类型
             symbol: 交易对/股票代码
-            exchange_id: 加密货币运行中策略 — 与策略绑定的交易所
-            market_type: 加密货币运行中策略 — spot 或 swap
-            
+
         Returns:
-            实时报价数据: {
-                'last': 最新价,
-                'change': 涨跌额,
-                'changePercent': 涨跌幅,
-                ...
-            }
+            实时报价数据
         """
         try:
             m = cls.normalize_market(market or "")
-            source = cls._resolve_source(m, exchange_id=exchange_id, market_type=market_type)
+            source = cls.get_source(m)
             return source.get_ticker(symbol)
         except NotImplementedError:
             logger.warning(f"get_ticker not implemented for market: {market}")
@@ -232,4 +196,3 @@ class DataSourceFactory:
         except Exception as e:
             logger.error(f"Failed to fetch ticker {market}:{symbol} - {str(e)}")
             return {'last': 0, 'symbol': symbol}
-

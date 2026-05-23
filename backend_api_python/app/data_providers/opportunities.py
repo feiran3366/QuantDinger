@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 
 from app.utils.logger import get_logger
 from app.data_providers import get_cached, set_cached, safe_float
-from app.data_providers.crypto import fetch_crypto_prices
+# Crypto data provider removed — fetch_crypto_prices not available
 from app.data_providers.forex import fetch_forex_pairs
 
 logger = get_logger(__name__)
@@ -129,51 +129,8 @@ def fetch_local_stock_opportunity_prices(market: str, limit: int = 15) -> List[D
 # ---------------------------------------------------------------------------
 
 def analyze_opportunities_crypto(opportunities: list):
-    """Scan crypto market for trading opportunities."""
-    crypto_data = get_cached("crypto_prices")
-    if not crypto_data:
-        crypto_data = fetch_crypto_prices()
-        if crypto_data:
-            set_cached("crypto_prices", crypto_data)
-    if not crypto_data:
-        logger.warning("analyze_opportunities_crypto: No crypto data available")
-        return
-
-    for coin in (crypto_data or [])[:20]:
-        change = safe_float(coin.get("change_24h", 0))
-        change_7d = safe_float(coin.get("change_7d", 0))
-        symbol = coin.get("symbol", "")
-        name = coin.get("name", "")
-        price = safe_float(coin.get("price", 0))
-
-        signal = strength = reason = None
-        impact = "neutral"
-
-        if change > 15:
-            signal, strength = "overbought", "strong"
-            reason = f"24h涨幅{change:.1f}%，7日涨幅{change_7d:.1f}%，短期超买风险"
-            impact = "bearish"
-        elif change > 5:
-            signal, strength = "bullish_momentum", "medium"
-            reason = f"24h涨幅{change:.1f}%，上涨动能强劲"
-            impact = "bullish"
-        elif change < -15:
-            signal, strength = "oversold", "strong"
-            reason = f"24h跌幅{abs(change):.1f}%，可能超卖反弹"
-            impact = "bullish"
-        elif change < -5:
-            signal, strength = "bearish_momentum", "medium"
-            reason = f"24h跌幅{abs(change):.1f}%，下跌趋势明显"
-            impact = "bearish"
-
-        if signal:
-            opportunities.append({
-                "symbol": symbol, "name": name, "price": price,
-                "change_24h": change, "change_7d": change_7d,
-                "signal": signal, "strength": strength, "reason": reason,
-                "impact": impact, "market": "Crypto", "timestamp": int(_time.time()),
-            })
-
+    """Crypto opportunities scanner — removed, returns empty."""
+    return
 
 def analyze_opportunities_stocks(opportunities: list):
     """Scan US stocks for trading opportunities."""

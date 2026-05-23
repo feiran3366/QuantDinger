@@ -10,7 +10,6 @@ from app.config.data_sources import (
     FinnhubConfig,
     TiingoConfig,
     YFinanceConfig,
-    CCXTConfig,
     AkshareConfig
 )
 
@@ -30,6 +29,5 @@ __all__ = [
     'FinnhubConfig',
     'TiingoConfig',
     'YFinanceConfig',
-    'CCXTConfig',
     'AkshareConfig',
 ]

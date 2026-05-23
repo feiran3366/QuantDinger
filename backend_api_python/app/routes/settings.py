@@ -55,8 +55,6 @@ def _refresh_runtime_services() -> None:
         ('app.services.user_service', '_user_service'),
         ('app.services.email_service', '_email_service'),
         ('app.services.community_service', '_community_service'),
-        ('app.services.usdt_payment_service', '_svc'),
-        ('app.services.usdt_payment_service', '_worker'),
         ('app.services.analysis_memory', '_memory_instance'),
     ]
 
@@ -105,12 +103,6 @@ ADVANCED_KEYS = {
     # AI reflection / calibration
     'REFLECTION_WORKER_INTERVAL_SEC', 'REFLECTION_MIN_AGE_DAYS', 'REFLECTION_VALIDATE_LIMIT',
     'AI_CALIBRATION_MARKETS', 'AI_CALIBRATION_LOOKBACK_DAYS', 'AI_CALIBRATION_MIN_SAMPLES',
-    # USDT pay internals
-    'USDT_TRC20_CONTRACT', 'USDT_BEP20_CONTRACT', 'USDT_ERC20_CONTRACT', 'USDT_SOL_MINT',
-    'TRONGRID_BASE_URL', 'ETHERSCAN_V2_BASE_URL', 'BSC_RPC_URLS', 'ETH_RPC_URLS',
-    'SOLANA_RPC_URL', 'BEP20_PREFER_EXPLORER', 'ERC20_PREFER_EXPLORER',
-    'USDT_PAY_CONFIRM_SECONDS', 'USDT_PAY_EXPIRE_MINUTES',
-    'USDT_AMOUNT_SUFFIX_DECIMALS', 'USDT_WORKER_POLL_INTERVAL',
     # Adanos sentiment
     'ADANOS_SENTIMENT_SOURCE', 'ADANOS_API_BASE_URL',
     # Brand internals
@@ -700,15 +692,6 @@ CONFIG_SCHEMA = {
         'order': 4,
         'items': [
             {
-                'key': 'CCXT_DEFAULT_EXCHANGE',
-                'label': 'Default Crypto Exchange',
-                'type': 'text',
-                'default': 'binance',
-                'link': 'https://github.com/ccxt/ccxt#supported-cryptocurrency-exchange-markets',
-                'link_text': 'settings.link.supportedExchanges',
-                'description': 'Default exchange for crypto market data (binance recommended for BTC/USDT; coinbase uses USD pairs)'
-            },
-            {
                 'key': 'FINNHUB_API_KEY',
                 'label': 'Finnhub API Key',
                 'type': 'password',
@@ -716,24 +699,6 @@ CONFIG_SCHEMA = {
                 'link': 'https://finnhub.io/register',
                 'link_text': 'settings.link.freeRegister',
                 'description': 'Finnhub API key for US stock data (free tier available)'
-            },
-            {
-                'key': 'COINGLASS_API_KEY',
-                'label': 'Coinglass API Key',
-                'type': 'password',
-                'required': False,
-                'link': 'https://docs.coinglass.com/reference/getting-started-with-your-api',
-                'link_text': 'settings.link.getApiKey',
-                'description': 'Coinglass API key for crypto derivatives, funding rate, long/short ratio, and exchange flow data. Open the official docs to view signup and key management instructions.'
-            },
-            {
-                'key': 'CRYPTOQUANT_API_KEY',
-                'label': 'CryptoQuant API Key',
-                'type': 'password',
-                'required': False,
-                'link': 'https://cryptoquant.com/docs',
-                'link_text': 'settings.link.getApiKey',
-                'description': 'CryptoQuant API key for on-chain and stablecoin flow metrics used in crypto AI analysis. API access is tied to paid plans; see the official docs for activation details.'
             },
             {
                 'key': 'TIINGO_API_KEY',
@@ -1227,89 +1192,7 @@ CONFIG_SCHEMA = {
                 'description': 'Credits granted every 30 days for lifetime members'
             },
 
-            # ===== USDT Pay (v3.0.6+: one fixed address per chain + amount-suffix matching) =====
-            # Model: each chain has a single receiving address. Orders are
-            # disambiguated by a unique amount suffix in the low decimals
-            # (e.g. 19.991234 USDT, where .001234 is the order tag), so funds
-            # land directly in the operator wallet without per-order HD
-            # derivation or batched consolidation.
-            {
-                'key': 'USDT_PAY_ENABLED',
-                'label': 'Enable USDT Pay',
-                'type': 'boolean',
-                'default': 'False',
-                'description': 'Master switch for USDT scan-to-pay checkout (multi-chain, single address + amount-suffix matching).'
-            },
-            {
-                'key': 'USDT_PAY_ENABLED_CHAINS',
-                'label': 'Enabled Chains',
-                'type': 'text',
-                'default': 'TRC20,BEP20,ERC20,SOL',
-                'description': 'Comma-separated chain whitelist. Any code not in this list is rejected at order creation. Valid codes: TRC20 / BEP20 / ERC20 / SOL.'
-            },
-            {
-                'key': 'USDT_TRC20_ADDRESS',
-                'label': 'TRC20 Receiving Address',
-                'type': 'text',
-                'required': False,
-                'description': 'Your TRON wallet address (starts with T...). Leave blank to hide TRC20 from the chain picker.'
-            },
-            {
-                'key': 'USDT_BEP20_ADDRESS',
-                'label': 'BEP20 Receiving Address',
-                'type': 'text',
-                'required': False,
-                'description': 'Your BSC wallet address (0x...). Reconciliation runs on public BSC RPC by default — no API key needed.'
-            },
-            {
-                'key': 'USDT_ERC20_ADDRESS',
-                'label': 'ERC20 Receiving Address',
-                'type': 'text',
-                'required': False,
-                'description': 'Your Ethereum wallet address (0x...). Reconciliation prefers Etherscan V2 (free plan covers ETH), with public Ethereum RPC fallback.'
-            },
-            {
-                'key': 'USDT_SOL_ADDRESS',
-                'label': 'Solana Receiving Address',
-                'type': 'text',
-                'required': False,
-                'description': 'Your Solana wallet address (base58). The SPL USDT mint ATA is derived on-chain by the sender wallet.'
-            },
-            {
-                'key': 'TRONGRID_API_KEY',
-                'label': 'TronGrid API Key',
-                'type': 'password',
-                'required': False,
-                'description': 'Optional. Higher TronGrid rate-limit / stability for TRC20 reconciliation. Get one at https://www.trongrid.io.'
-            },
-            {
-                'key': 'ETHERSCAN_API_KEY',
-                'label': 'Etherscan API Key',
-                'type': 'password',
-                'required': False,
-                'description': 'Optional. Used for ERC20 reconciliation via Etherscan V2 (free plan covers Ethereum mainnet). BEP20 ignores this — it uses public BSC RPC. Get a key at https://etherscan.io/myapikey.'
-            },
-            {
-                'key': 'USDT_PAY_CONFIRM_SECONDS',
-                'label': 'Confirm Delay (sec)',
-                'type': 'number',
-                'default': '30',
-                'description': 'Seconds to wait after detecting a transfer before marking the order confirmed and activating the membership.'
-            },
-            {
-                'key': 'USDT_PAY_EXPIRE_MINUTES',
-                'label': 'Order Expire (min)',
-                'type': 'number',
-                'default': '30',
-                'description': 'Minutes a pending USDT order stays open before expiring. Users can re-open the modal to generate a fresh amount suffix.'
-            },
-            {
-                'key': 'USDT_WORKER_POLL_INTERVAL',
-                'label': 'Worker Poll Interval (sec)',
-                'type': 'number',
-                'default': '30',
-                'description': 'How often the background worker re-scans pending/paid orders against on-chain data.'
-            },
+            # ===== Billing & credits =====
             {
                 'key': 'BILLING_COST_AI_ANALYSIS',
                 'label': 'AI Analysis Cost (per symbol)',
@@ -1465,12 +1348,9 @@ def get_settings_schema():
 @login_required
 def get_public_config():
     """Return non-sensitive config values needed by frontend widgets."""
-    from app.config.data_sources import CCXTConfig
     return jsonify({
         'code': 1,
-        'data': {
-            'ccxt_default_exchange': (CCXTConfig.DEFAULT_EXCHANGE or 'binance').lower(),
-        }
+        'data': {}
     })
 
 

@@ -258,7 +258,7 @@ class AnalysisMemory:
                         task_status, task_error, updated_at
                     FROM qd_analysis_memory
                     WHERE market = %s AND symbol = %s
-                    AND created_at > NOW() - (%s || ' days')::interval
+                    AND created_at > current_timestamp - ? * INTERVAL '1 day'
                     ORDER BY created_at DESC
                     LIMIT %s
                 """, (market, symbol, days_int, limit))
@@ -637,8 +637,8 @@ class AnalysisMemory:
                     SELECT id, market, symbol, decision, price_at_analysis
                     FROM qd_analysis_memory
                     WHERE validated_at IS NULL
-                    AND created_at < NOW() - (%s || ' days')::interval
-                    AND created_at > NOW() - (%s || ' days')::interval
+                    AND created_at < current_timestamp - ? * INTERVAL '1 day'
+                    AND created_at > current_timestamp - ? * INTERVAL '1 day'
                     LIMIT 50
                 """, (days_ago_int, int(days_ago_int + 1)))
                 
@@ -727,7 +727,7 @@ class AnalysisMemory:
                     SELECT id, market, symbol, decision, price_at_analysis
                     FROM qd_analysis_memory
                     WHERE validated_at IS NULL
-                      AND created_at < NOW() - (%s || ' days')::interval
+                      AND created_at < current_timestamp - ? * INTERVAL '1 day'
                     LIMIT %s
                     """,
                     (min_age_days_int, limit_int),
@@ -802,7 +802,7 @@ class AnalysisMemory:
                 if symbol:
                     where.append("symbol = %s")
                     params.append(symbol)
-                where.append("created_at > NOW() - (%s || ' days')::interval")
+                where.append("created_at > current_timestamp - ? * INTERVAL '1 day'")
                 params.append(days_int)
                 params = tuple(params) if params else ()
                 cur.execute(f"""
@@ -875,7 +875,7 @@ class AnalysisMemory:
                     params.append(symbol)
                 
                 days_int = int(days)
-                where_clauses.append("created_at > NOW() - (%s || ' days')::interval")
+                where_clauses.append("created_at > current_timestamp - ? * INTERVAL '1 day'")
                 params.append(days_int)
                 
                 where_sql = " AND ".join(where_clauses)

@@ -1,4 +1,4 @@
-"""Heatmap data aggregator — pulls from crypto / forex / commodities / indices."""
+"""Heatmap data aggregator — pulls from forex / commodities / indices."""
 from __future__ import annotations
 
 import math
@@ -6,11 +6,7 @@ from typing import Any, Dict
 
 from app.utils.logger import get_logger
 from app.data_providers import get_cached, set_cached, safe_float
-from app.data_providers.crypto import (
-    fetch_crypto_heatmap_coingecko,
-    fetch_crypto_heatmap_coincap,
-    fetch_crypto_prices,
-)
+# Crypto data provider removed — stub functions below
 from app.data_providers.forex import fetch_forex_pairs
 from app.data_providers.commodities import fetch_commodities
 
@@ -20,20 +16,7 @@ logger = get_logger(__name__)
 def generate_heatmap_data() -> Dict[str, Any]:
     """Generate heatmap data for crypto, stock sectors, forex, commodities, and indices."""
 
-    # ---- Crypto ----
-    crypto_data = get_cached("crypto_heatmap")
-    if not crypto_data:
-        for fetcher in (fetch_crypto_heatmap_coingecko, fetch_crypto_heatmap_coincap, fetch_crypto_prices):
-            try:
-                crypto_data = fetcher()
-                if crypto_data and len(crypto_data) >= 5:
-                    set_cached("crypto_heatmap", crypto_data, 300)
-                    break
-            except Exception as e:
-                logger.debug("Crypto heatmap fetcher %s failed: %s", fetcher.__name__, e)
-        if not crypto_data:
-            crypto_data = get_cached("crypto_prices") or []
-
+    # ---- Crypto ---- (removed — crypto data source stripped)
     # ---- Forex ----
     forex_data = get_cached("forex_pairs")
     if not forex_data:
@@ -64,21 +47,8 @@ def generate_heatmap_data() -> Dict[str, Any]:
             "unit": comm.get("unit", ""),
         })
 
-    # Crypto — sort by market cap, top 25
-    crypto_sorted = sorted(
-        (crypto_data or []),
-        key=lambda x: safe_float(x.get("market_cap", 0)),
-        reverse=True,
-    )
-    for coin in [c for c in crypto_sorted if c.get("symbol")][:25]:
-        heatmap["crypto"].append({
-            "name": coin.get("symbol", ""),
-            "fullName": coin.get("name", ""),
-            "value": coin.get("change_24h", 0),
-            "marketCap": coin.get("market_cap", 0),
-            "volume": coin.get("volume_24h", 0),
-            "price": coin.get("price", 0),
-        })
+    # Crypto — removed (data source stripped)
+    # heatmap["crypto"] stays empty
 
     # Forex
     for pair in forex_data:

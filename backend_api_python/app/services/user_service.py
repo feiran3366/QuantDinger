@@ -8,7 +8,7 @@ import re
 import time
 import os
 from typing import Optional, Dict, Any, List
-from app.utils.db import get_db_connection
+from app.utils.db import query_one, query_all, execute_sql
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -36,29 +36,28 @@ _DEFAULT_WATCHLIST = [
 ]
 
 
-def _seed_default_watchlist(db, user_id: int):
+def _seed_default_watchlist(user_id: int):
     """Insert a starter watchlist for brand-new users (FTUE)."""
-    cur = db.cursor()
     for market, symbol, name in _DEFAULT_WATCHLIST:
-        cur.execute(
-            """
-            INSERT INTO qd_watchlist (user_id, market, symbol, name, created_at, updated_at)
-            VALUES (?, ?, ?, ?, NOW(), NOW())
-            ON CONFLICT (user_id, market, symbol) DO NOTHING
-            """,
-            (user_id, market, symbol, name),
-        )
-    db.commit()
-    cur.close()
+        try:
+            execute_sql(
+                """
+                INSERT INTO qd_watchlist (user_id, market, symbol, name, created_at, updated_at)
+                VALUES (?, ?, ?, ?, current_timestamp, current_timestamp)
+                """,
+                [user_id, market, symbol, name],
+            )
+        except Exception:
+            pass  # ON CONFLICT not supported by execute_sql directly
     logger.info(f"Seeded {len(_DEFAULT_WATCHLIST)} default watchlist items for user {user_id}")
 
 
 class UserService:
     """User management service"""
-    
+
     # Available roles (ordered by privilege level)
     ROLES = ['viewer', 'user', 'manager', 'admin']
-    
+
     # Role permissions mapping
     ROLE_PERMISSIONS = {
         'viewer': ['dashboard', 'view'],
@@ -66,7 +65,7 @@ class UserService:
         'manager': ['dashboard', 'view', 'indicator', 'backtest', 'strategy', 'portfolio', 'settings'],
         'admin': ['dashboard', 'view', 'indicator', 'backtest', 'strategy', 'portfolio', 'settings', 'user_manage', 'credentials'],
     }
-    
+
     def hash_password(self, password: str) -> str:
         """Hash password using bcrypt (preferred) or SHA256 (fallback)"""
         if HAS_BCRYPT:
@@ -77,7 +76,7 @@ class UserService:
             salt = os.urandom(16).hex()
             hashed = hashlib.sha256((password + salt).encode('utf-8')).hexdigest()
             return f"sha256${salt}${hashed}"
-    
+
     def verify_password(self, password: str, password_hash: str) -> bool:
         """Verify password against hash"""
         if password_hash.startswith('$2b$') or password_hash.startswith('$2a$'):
@@ -98,99 +97,87 @@ class UserService:
             computed = hashlib.sha256((password + salt).encode('utf-8')).hexdigest()
             return computed == stored_hash
         return False
-    
+
     def get_user_by_id(self, user_id: int) -> Optional[Dict[str, Any]]:
         """Get user by ID"""
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    """
-                    SELECT id, username, email, nickname, avatar, status, role,
-                           credits, vip_expires_at, timezone,
-                           COALESCE(
-                               qd_users.last_login_at,
-                               (
-                                   SELECT MAX(sl.created_at)
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('login_success', 'login_via_code', 'oauth_login')
-                               )
-                           ) AS last_login_at,
-                           COALESCE(
-                               (
-                                   SELECT sl.ip_address
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('register', 'register_via_code')
-                                     AND COALESCE(sl.ip_address, '') <> ''
-                                   ORDER BY sl.created_at ASC
-                                   LIMIT 1
-                               ),
-                               (
-                                   SELECT sl.ip_address
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('oauth_login', 'login_success', 'login_via_code')
-                                     AND COALESCE(sl.ip_address, '') <> ''
-                                   ORDER BY sl.created_at ASC
-                                   LIMIT 1
-                               )
-                           ) AS register_ip,
-                           created_at, updated_at
-                    FROM qd_users WHERE id = ?
-                    """,
-                    (user_id,)
-                )
-                row = cur.fetchone()
-                cur.close()
-                return row
+            row = query_one(
+                """
+                SELECT id, username, email, nickname, avatar, status, role,
+                       credits, vip_expires_at, timezone,
+                       COALESCE(
+                           qd_users.last_login_at,
+                           (
+                               SELECT MAX(sl.created_at)
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('login_success', 'login_via_code', 'oauth_login')
+                           )
+                       ) AS last_login_at,
+                       COALESCE(
+                           (
+                               SELECT sl.ip_address
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('register', 'register_via_code')
+                                 AND COALESCE(sl.ip_address, '') <> ''
+                               ORDER BY sl.created_at ASC
+                               LIMIT 1
+                           ),
+                           (
+                               SELECT sl.ip_address
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('oauth_login', 'login_success', 'login_via_code')
+                                 AND COALESCE(sl.ip_address, '') <> ''
+                               ORDER BY sl.created_at ASC
+                               LIMIT 1
+                           )
+                       ) AS register_ip,
+                       created_at, updated_at
+                FROM qd_users WHERE id = ?
+                """,
+                [user_id]
+            )
+            return row
         except Exception as e:
             logger.error(f"get_user_by_id failed: {e}")
             return None
-    
+
     def get_user_by_username(self, username: str) -> Optional[Dict[str, Any]]:
         """Get user by username (includes password_hash for auth)"""
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    """
-                    SELECT id, username, password_hash, email, nickname, avatar,
-                           status, role, timezone, last_login_at, created_at, updated_at
-                    FROM qd_users WHERE username = ?
-                    """,
-                    (username,)
-                )
-                row = cur.fetchone()
-                cur.close()
-                return row
+            row = query_one(
+                """
+                SELECT id, username, password_hash, email, nickname, avatar,
+                       status, role, timezone, last_login_at, created_at, updated_at
+                FROM qd_users WHERE username = ?
+                """,
+                [username]
+            )
+            return row
         except Exception as e:
             logger.error(f"get_user_by_username failed: {e}")
             return None
-    
+
     def get_user_by_email(self, email: str) -> Optional[Dict[str, Any]]:
         """Get user by email (includes password_hash for auth)"""
         if not email:
             return None
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    """
-                    SELECT id, username, password_hash, email, nickname, avatar,
-                           status, role, timezone, last_login_at, created_at, updated_at
-                    FROM qd_users WHERE LOWER(email) = LOWER(?)
-                    """,
-                    (email,)
-                )
-                row = cur.fetchone()
-                cur.close()
-                return row
+            row = query_one(
+                """
+                SELECT id, username, password_hash, email, nickname, avatar,
+                       status, role, timezone, last_login_at, created_at, updated_at
+                FROM qd_users WHERE LOWER(email) = LOWER(?)
+                """,
+                [email]
+            )
+            return row
         except Exception as e:
             logger.error(f"get_user_by_email failed: {e}")
             return None
-    
+
     def authenticate(self, username: str, password: str) -> Optional[Dict[str, Any]]:
         """
         Authenticate user with username/email and password.
@@ -199,122 +186,105 @@ class UserService:
         """
         # Try username first
         user = self.get_user_by_username(username)
-        
+
         # If not found, try email (supports both username and email login)
         if not user:
             user = self.get_user_by_email(username)
-        
+
         if not user:
             return None
-        
+
         if user.get('status') != 'active':
             logger.warning(f"Login attempt for disabled user: {username}")
             return None
-        
+
         password_hash = user.get('password_hash', '')
-        
+
         # Check if user has no password (code-login user)
         if not password_hash or password_hash.strip() == '':
             logger.info(f"Password login attempted for code-login user: {username}")
             # Return a special marker to indicate no password set
             # This allows the caller to provide a more specific error message
             return {'_no_password': True, **user}
-        
+
         if not self.verify_password(password, password_hash):
             return None
-        
+
         # Update last login time
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    "UPDATE qd_users SET last_login_at = NOW() WHERE id = ?",
-                    (user['id'],)
-                )
-                db.commit()
-                affected = cur.rowcount
-                cur.close()
-                if affected == 0:
-                    logger.error(f"Failed to update last_login_at: no rows affected for user_id={user['id']}")
-                else:
-                    logger.info(f"Updated last_login_at for user_id={user['id']}")
+            execute_sql(
+                "UPDATE qd_users SET last_login_at = current_timestamp WHERE id = ?",
+                [user['id']]
+            )
         except Exception as e:
             logger.error(f"Failed to update last_login_at for user_id={user.get('id')}: {e}")
-        
+
         # Remove password_hash from return value
         user.pop('password_hash', None)
         return user
-    
+
     def get_token_version(self, user_id: int) -> int:
         """
-        获取用户当前的 token 版本号。
-        
+        Get user's current token version.
+
         Args:
-            user_id: 用户ID
-        
+            user_id: User ID
+
         Returns:
-            当前 token 版本号，默认为 1
+            Current token version, default 1
         """
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    "SELECT token_version FROM qd_users WHERE id = ?",
-                    (user_id,)
-                )
-                row = cur.fetchone()
-                cur.close()
-                if row:
-                    return int(row.get('token_version') or 1)
-                return 1
+            row = query_one(
+                "SELECT token_version FROM qd_users WHERE id = ?",
+                [user_id]
+            )
+            if row:
+                val = row.get('token_version') if isinstance(row, dict) else row[0]
+                return int(val or 1)
+            return 1
         except Exception as e:
             logger.error(f"get_token_version failed: {e}")
             return 1
-    
+
     def increment_token_version(self, user_id: int) -> int:
         """
-        递增用户的 token 版本号，使旧的 token 失效。
-        用于实现单一客户端登录（踢出其他设备）。
-        
+        Increment user's token version, invalidating old tokens.
+        Used for single-client login (kick out other devices).
+
         Args:
-            user_id: 用户ID
-        
+            user_id: User ID
+
         Returns:
-            新的 token 版本号
+            New token version
         """
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                # 递增 token_version
-                cur.execute(
-                    """
-                    UPDATE qd_users 
-                    SET token_version = COALESCE(token_version, 0) + 1, updated_at = NOW()
-                    WHERE id = ?
-                    """,
-                    (user_id,)
-                )
-                db.commit()
-                
-                # 获取新的 token_version
-                cur.execute(
-                    "SELECT token_version FROM qd_users WHERE id = ?",
-                    (user_id,)
-                )
-                row = cur.fetchone()
-                cur.close()
-                
-                new_version = int(row.get('token_version') or 1) if row else 1
-                logger.info("Incremented token_version for user")
-                return new_version
+            execute_sql(
+                """
+                UPDATE qd_users
+                SET token_version = COALESCE(token_version, 0) + 1,
+                    updated_at = current_timestamp
+                WHERE id = ?
+                """,
+                [user_id]
+            )
+
+            row = query_one(
+                "SELECT token_version FROM qd_users WHERE id = ?",
+                [user_id]
+            )
+
+            val = row.get('token_version') if isinstance(row, dict) else row[0]
+            new_version = int(val or 1) if row else 1
+            logger.info("Incremented token_version for user")
+            return new_version
         except Exception as e:
             logger.error(f"increment_token_version failed: {e}")
             return 1
-    
+
     def create_user(self, data: Dict[str, Any] = None, **kwargs) -> Optional[int]:
         """
         Create a new user.
-        
+
         Args:
             data: dict with user fields, OR use keyword arguments:
                 username: str (required),
@@ -325,7 +295,7 @@ class UserService:
                 status: str (optional, default 'active'),
                 email_verified: bool (optional, default False),
                 referred_by: int (optional, referrer user ID)
-        
+
         Returns:
             New user ID or None if failed
         """
@@ -334,25 +304,25 @@ class UserService:
             data = kwargs
         else:
             data = {**data, **kwargs}
-        
+
         username = (data.get('username') or '').strip()
         password = data.get('password')  # Can be None for code-login users
-        
+
         if not username:
             raise ValueError("Username is required")
-        
+
         if len(username) < 3 or len(username) > 50:
             raise ValueError("Username must be 3-50 characters")
-        
+
         # Password validation only if provided
         if password and len(password) < 6:
             raise ValueError("Password must be at least 6 characters")
-        
+
         # Check if username already exists
         existing = self.get_user_by_username(username)
         if existing:
             raise ValueError("Username already exists")
-        
+
         # Hash password or use empty string for code-login users
         password_hash = self.hash_password(password) if password else ''
         email = (data.get('email') or '').strip() or None
@@ -361,57 +331,50 @@ class UserService:
         status = data.get('status', 'active')
         email_verified = data.get('email_verified', False)
         referred_by = data.get('referred_by')  # Referrer user ID
-        
+
         if role not in self.ROLES:
             role = 'user'
-        
+
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    """
-                    INSERT INTO qd_users 
-                    (username, password_hash, email, nickname, role, status, email_verified, referred_by, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
-                    """,
-                    (username, password_hash, email, nickname, role, status, email_verified, referred_by)
-                )
-                db.commit()
-                user_id = cur.lastrowid
-                cur.close()
-                
-                # For PostgreSQL, get the ID differently
-                if user_id is None:
-                    cur = db.cursor()
-                    cur.execute("SELECT id FROM qd_users WHERE username = ?", (username,))
-                    row = cur.fetchone()
-                    user_id = row['id'] if row else None
-                    cur.close()
-                
-                logger.info(f"Created user: {username} (id={user_id}, referred_by={referred_by})")
+            execute_sql(
+                """
+                INSERT INTO qd_users
+                (username, password_hash, email, nickname, role, status, email_verified, referred_by, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, current_timestamp, current_timestamp)
+                """,
+                [username, password_hash, email, nickname, role, status, email_verified, referred_by]
+            )
 
-                # Seed default watchlist + builtin indicator samples for new users (FTUE)
-                if user_id:
-                    try:
-                        _seed_default_watchlist(db, user_id)
-                    except Exception as seed_err:
-                        logger.warning(f"Default watchlist seed failed for user {user_id}: {seed_err}")
-                    try:
-                        from app.services.builtin_indicators import seed_builtin_indicators_for_new_user
+            # Get the new user ID
+            row = query_one(
+                "SELECT id FROM qd_users WHERE username = ?",
+                [username]
+            )
+            user_id = row.get('id') if isinstance(row, dict) else row[0] if row else None
 
-                        seed_builtin_indicators_for_new_user(db, user_id)
-                    except Exception as ind_err:
-                        logger.warning(f"Builtin indicators seed failed for user {user_id}: {ind_err}")
+            logger.info(f"Created user: {username} (id={user_id}, referred_by={referred_by})")
 
-                return user_id
+            # Seed default watchlist + builtin indicator samples for new users (FTUE)
+            if user_id:
+                try:
+                    _seed_default_watchlist(user_id)
+                except Exception as seed_err:
+                    logger.warning(f"Default watchlist seed failed for user {user_id}: {seed_err}")
+                try:
+                    from app.services.builtin_indicators import seed_builtin_indicators_for_new_user
+                    seed_builtin_indicators_for_new_user(user_id)
+                except Exception as ind_err:
+                    logger.warning(f"Builtin indicators seed failed for user {user_id}: {ind_err}")
+
+            return user_id
         except Exception as e:
             logger.error(f"create_user failed: {e}")
             raise
-    
+
     def update_user(self, user_id: int, data: Dict[str, Any]) -> bool:
         """
         Update user information.
-        
+
         Args:
             user_id: User ID
             data: Fields to update (email, nickname, avatar, role, status)
@@ -419,7 +382,7 @@ class UserService:
         allowed_fields = ['email', 'nickname', 'avatar', 'role', 'status', 'timezone']
         updates = []
         values = []
-        
+
         for field in allowed_fields:
             if field in data:
                 value = data[field]
@@ -434,163 +397,142 @@ class UserService:
                     continue
                 updates.append(f"{field} = ?")
                 values.append(value)
-        
+
         if not updates:
             return False
-        
-        updates.append("updated_at = NOW()")
+
+        updates.append("updated_at = current_timestamp")
         values.append(user_id)
-        
+
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                sql = f"UPDATE qd_users SET {', '.join(updates)} WHERE id = ?"
-                cur.execute(sql, tuple(values))
-                db.commit()
-                cur.close()
-                return True
+            sql = f"UPDATE qd_users SET {', '.join(updates)} WHERE id = ?"
+            execute_sql(sql, values)
+            return True
         except Exception as e:
             logger.error(f"update_user failed: {e}")
             return False
-    
+
     def change_password(self, user_id: int, old_password: str, new_password: str) -> bool:
         """Change user password (requires old password verification, except for users with no password)"""
         user = self.get_user_by_id(user_id)
         if not user:
             return False
-        
+
         # Get full user with password_hash
-        with get_db_connection() as db:
-            cur = db.cursor()
-            cur.execute("SELECT password_hash FROM qd_users WHERE id = ?", (user_id,))
-            row = cur.fetchone()
-            cur.close()
-            
-            if not row:
-                return False
-            
-            password_hash = row.get('password_hash', '')
-            
-            # If user has no password (code-login user), allow setting password without old password
-            if not password_hash or password_hash.strip() == '':
-                logger.info(f"Setting initial password for code-login user: {user_id}")
-                return self.reset_password(user_id, new_password)
-            
-            # For users with existing password, verify old password
-            if not self.verify_password(old_password, password_hash):
-                return False
-        
+        row = query_one("SELECT password_hash FROM qd_users WHERE id = ?", [user_id])
+
+        if not row:
+            return False
+
+        password_hash = row.get('password_hash') if isinstance(row, dict) else row[0]
+
+        # If user has no password (code-login user), allow setting password without old password
+        if not password_hash or password_hash.strip() == '':
+            logger.info(f"Setting initial password for code-login user: {user_id}")
+            return self.reset_password(user_id, new_password)
+
+        # For users with existing password, verify old password
+        if not self.verify_password(old_password, password_hash):
+            return False
+
         return self.reset_password(user_id, new_password)
-    
+
     def reset_password(self, user_id: int, new_password: str) -> bool:
         """Reset user password (admin operation, no old password required)"""
         if len(new_password) < 6:
             raise ValueError("Password must be at least 6 characters")
-        
+
         password_hash = self.hash_password(new_password)
-        
+
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute(
-                    "UPDATE qd_users SET password_hash = ?, updated_at = NOW() WHERE id = ?",
-                    (password_hash, user_id)
-                )
-                db.commit()
-                cur.close()
-                return True
+            execute_sql(
+                "UPDATE qd_users SET password_hash = ?, updated_at = current_timestamp WHERE id = ?",
+                [password_hash, user_id]
+            )
+            return True
         except Exception as e:
             logger.error(f"reset_password failed: {e}")
             return False
-    
+
     def update_password(self, user_id: int, new_password: str) -> bool:
         """Alias for reset_password - update user password without old password verification"""
         return self.reset_password(user_id, new_password)
-    
+
     def delete_user(self, user_id: int) -> bool:
         """Delete a user"""
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute("DELETE FROM qd_users WHERE id = ?", (user_id,))
-                db.commit()
-                cur.close()
-                return True
+            execute_sql("DELETE FROM qd_users WHERE id = ?", [user_id])
+            return True
         except Exception as e:
             logger.error(f"delete_user failed: {e}")
             return False
-    
+
     def list_users(self, page: int = 1, page_size: int = 20, search: str = None) -> Dict[str, Any]:
         """List all users with pagination and optional search"""
         offset = (page - 1) * page_size
-        
+
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                
-                # Build WHERE clause for search
-                where_clause = ""
-                params = []
-                if search and search.strip():
-                    search_term = f"%{search.strip()}%"
-                    where_clause = "WHERE username LIKE ? OR email LIKE ? OR nickname LIKE ?"
-                    params = [search_term, search_term, search_term]
-                
-                # Get total count
-                count_sql = f"SELECT COUNT(*) as count FROM qd_users {where_clause}"
-                cur.execute(count_sql, tuple(params))
-                total = cur.fetchone()['count']
-                
-                # Get users
-                query_sql = f"""
-                    SELECT id, username, email, nickname, avatar, status, role,
-                           credits, vip_expires_at, timezone,
-                           COALESCE(
-                               qd_users.last_login_at,
-                               (
-                                   SELECT MAX(sl.created_at)
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('login_success', 'login_via_code', 'oauth_login')
-                               )
-                           ) AS last_login_at,
-                           COALESCE(
-                               (
-                                   SELECT sl.ip_address
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('register', 'register_via_code')
-                                     AND COALESCE(sl.ip_address, '') <> ''
-                                   ORDER BY sl.created_at ASC
-                                   LIMIT 1
-                               ),
-                               (
-                                   SELECT sl.ip_address
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('oauth_login', 'login_success', 'login_via_code')
-                                     AND COALESCE(sl.ip_address, '') <> ''
-                                   ORDER BY sl.created_at ASC
-                                   LIMIT 1
-                               )
-                           ) AS register_ip,
-                           created_at, updated_at
-                    FROM qd_users
-                    {where_clause}
-                    ORDER BY id DESC
-                    LIMIT ? OFFSET ?
-                """
-                cur.execute(query_sql, tuple(params + [page_size, offset]))
-                users = cur.fetchall()
-                cur.close()
-                
-                return {
-                    'items': users,
-                    'total': total,
-                    'page': page,
-                    'page_size': page_size,
-                    'total_pages': (total + page_size - 1) // page_size
-                }
+            # Build WHERE clause for search
+            where_clause = ""
+            params = []
+            if search and search.strip():
+                search_term = f"%{search.strip()}%"
+                where_clause = "WHERE username LIKE ? OR email LIKE ? OR nickname LIKE ?"
+                params = [search_term, search_term, search_term]
+
+            # Get total count
+            count_sql = f"SELECT COUNT(*) as count FROM qd_users {where_clause}"
+            count_row = query_one(count_sql, params)
+            total = count_row.get('count') if isinstance(count_row, dict) else count_row[0] if count_row else 0
+
+            # Get users
+            query_sql = f"""
+                SELECT id, username, email, nickname, avatar, status, role,
+                       credits, vip_expires_at, timezone,
+                       COALESCE(
+                           qd_users.last_login_at,
+                           (
+                               SELECT MAX(sl.created_at)
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('login_success', 'login_via_code', 'oauth_login')
+                           )
+                       ) AS last_login_at,
+                       COALESCE(
+                           (
+                               SELECT sl.ip_address
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('register', 'register_via_code')
+                                 AND COALESCE(sl.ip_address, '') <> ''
+                               ORDER BY sl.created_at ASC
+                               LIMIT 1
+                           ),
+                           (
+                               SELECT sl.ip_address
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('oauth_login', 'login_success', 'login_via_code')
+                                 AND COALESCE(sl.ip_address, '') <> ''
+                               ORDER BY sl.created_at ASC
+                               LIMIT 1
+                           )
+                       ) AS register_ip,
+                       created_at, updated_at
+                FROM qd_users
+                {where_clause}
+                ORDER BY id DESC
+                LIMIT ? OFFSET ?
+            """
+            users = query_all(query_sql, params + [page_size, offset])
+
+            return {
+                'items': users or [],
+                'total': total,
+                'page': page,
+                'page_size': page_size,
+                'total_pages': (total + page_size - 1) // page_size if total > 0 else 0
+            }
         except Exception as e:
             logger.error(f"list_users failed: {e}")
             return {'items': [], 'total': 0, 'page': 1, 'page_size': page_size, 'total_pages': 0}
@@ -598,93 +540,85 @@ class UserService:
     def list_all_users_for_export(self, search: str = None) -> List[Dict[str, Any]]:
         """List all users for export with the same fields as the admin user table."""
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
+            where_clause = ""
+            params = []
+            if search and search.strip():
+                search_term = f"%{search.strip()}%"
+                where_clause = "WHERE username LIKE ? OR email LIKE ? OR nickname LIKE ?"
+                params = [search_term, search_term, search_term]
 
-                where_clause = ""
-                params = []
-                if search and search.strip():
-                    search_term = f"%{search.strip()}%"
-                    where_clause = "WHERE username LIKE ? OR email LIKE ? OR nickname LIKE ?"
-                    params = [search_term, search_term, search_term]
-
-                query_sql = f"""
-                    SELECT id, username, email, nickname, avatar, status, role,
-                           credits, vip_expires_at, timezone,
-                           COALESCE(
-                               qd_users.last_login_at,
-                               (
-                                   SELECT MAX(sl.created_at)
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('login_success', 'login_via_code', 'oauth_login')
-                               )
-                           ) AS last_login_at,
-                           COALESCE(
-                               (
-                                   SELECT sl.ip_address
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('register', 'register_via_code')
-                                     AND COALESCE(sl.ip_address, '') <> ''
-                                   ORDER BY sl.created_at ASC
-                                   LIMIT 1
-                               ),
-                               (
-                                   SELECT sl.ip_address
-                                   FROM qd_security_logs sl
-                                   WHERE sl.user_id = qd_users.id
-                                     AND sl.action IN ('oauth_login', 'login_success', 'login_via_code')
-                                     AND COALESCE(sl.ip_address, '') <> ''
-                                   ORDER BY sl.created_at ASC
-                                   LIMIT 1
-                               )
-                           ) AS register_ip,
-                           created_at, updated_at
-                    FROM qd_users
-                    {where_clause}
-                    ORDER BY id DESC
-                """
-                cur.execute(query_sql, tuple(params))
-                users = cur.fetchall() or []
-                cur.close()
-                return users
+            query_sql = f"""
+                SELECT id, username, email, nickname, avatar, status, role,
+                       credits, vip_expires_at, timezone,
+                       COALESCE(
+                           qd_users.last_login_at,
+                           (
+                               SELECT MAX(sl.created_at)
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('login_success', 'login_via_code', 'oauth_login')
+                           )
+                       ) AS last_login_at,
+                       COALESCE(
+                           (
+                               SELECT sl.ip_address
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('register', 'register_via_code')
+                                 AND COALESCE(sl.ip_address, '') <> ''
+                               ORDER BY sl.created_at ASC
+                               LIMIT 1
+                           ),
+                           (
+                               SELECT sl.ip_address
+                               FROM qd_security_logs sl
+                               WHERE sl.user_id = qd_users.id
+                                 AND sl.action IN ('oauth_login', 'login_success', 'login_via_code')
+                                 AND COALESCE(sl.ip_address, '') <> ''
+                               ORDER BY sl.created_at ASC
+                               LIMIT 1
+                           )
+                       ) AS register_ip,
+                       created_at, updated_at
+                FROM qd_users
+                {where_clause}
+                ORDER BY id DESC
+            """
+            users = query_all(query_sql, params)
+            return users or []
         except Exception as e:
             logger.error(f"list_all_users_for_export failed: {e}")
             return []
-    
+
     def get_user_permissions(self, role: str) -> List[str]:
         """Get permissions for a role"""
         return self.ROLE_PERMISSIONS.get(role, self.ROLE_PERMISSIONS['viewer'])
-    
+
     def ensure_admin_exists(self):
         """
         Ensure at least one admin user exists.
         Creates admin using ADMIN_USER/ADMIN_PASSWORD from env if no users exist.
         """
         try:
-            with get_db_connection() as db:
-                cur = db.cursor()
-                cur.execute("SELECT COUNT(*) as count FROM qd_users")
-                count = cur.fetchone()['count']
-                cur.close()
-                
-                if count == 0:
-                    # Create admin using env credentials
-                    admin_user = os.getenv('ADMIN_USER', 'admin')
-                    admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
-                    admin_email = os.getenv('ADMIN_EMAIL', 'admin@example.com')
+            row = query_one("SELECT COUNT(*) as count FROM qd_users")
+            count = row.get('count') if isinstance(row, dict) else row[0] if row else 0
 
-                    self.create_user({
-                        'username': admin_user,
-                        'password': admin_password,
-                        'email': admin_email,
-                        'nickname': 'Administrator',
-                        'role': 'admin',
-                        'status': 'active',
-                        'email_verified': True  # Admin email is pre-verified
-                    })
-                    logger.info(f"Created admin user: {admin_user} ({admin_email})")
+            if count == 0:
+                # Create admin using env credentials
+                admin_user = os.getenv('ADMIN_USER', 'admin')
+                admin_password = os.getenv('ADMIN_PASSWORD', 'admin123')
+                admin_email = os.getenv('ADMIN_EMAIL', 'admin@example.com')
+
+                self.create_user({
+                    'username': admin_user,
+                    'password': admin_password,
+                    'email': admin_email,
+                    'nickname': 'Administrator',
+                    'role': 'admin',
+                    'status': 'active',
+                    'email_verified': True  # Admin email is pre-verified
+                })
+                logger.info(f"Created admin user: {admin_user} ({admin_email})")
         except Exception as e:
             logger.error(f"ensure_admin_exists failed: {e}")
 

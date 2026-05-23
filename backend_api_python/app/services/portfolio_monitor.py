@@ -100,7 +100,7 @@ def _bump_monitor_schedule(
                 cur.execute(
                     """
                     UPDATE qd_position_monitors
-                    SET next_run_at = NOW() + INTERVAL '%s minutes',
+                    SET next_run_at = current_timestamp + ? * INTERVAL '1 minute',
                         last_result = ?,
                         updated_at = NOW()
                     WHERE id = ?
@@ -111,8 +111,8 @@ def _bump_monitor_schedule(
                 cur.execute(
                     """
                     UPDATE qd_position_monitors
-                    SET last_run_at = NOW(),
-                        next_run_at = NOW() + INTERVAL '%s minutes',
+                    SET last_run_at = current_timestamp,
+                        next_run_at = current_timestamp + ? * INTERVAL '1 minute',
                         last_result = ?,
                         run_count = run_count + 1,
                         updated_at = NOW()

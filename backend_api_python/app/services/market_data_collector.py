@@ -48,7 +48,7 @@ class MarketDataCollector:
         self.kline_service = KlineService()
         self._finnhub_client = None
         self._ak = None
-        self._crypto_metric_cache: Dict[str, Dict[str, Any]] = {}
+        self._crypto_metric_cache: Dict[str, Dict[str, Any]] = {}  # unused; crypto metrics removed
         self._init_clients()
     
     def _init_clients(self):
@@ -106,7 +106,7 @@ class MarketDataCollector:
             # 基本面
             "fundamental": {},
             "company": {},
-            "crypto_factors": {},
+            "crypto_factors": {},  # unused; crypto metrics removed
             # 宏观
             "macro": {},
             # 情绪
@@ -132,8 +132,8 @@ class MarketDataCollector:
                 core_futures[executor.submit(self._get_fundamental, market, symbol)] = "fundamental"
                 core_futures[executor.submit(self._get_company, market, symbol)] = "company"
             elif market == 'Crypto':
-                # 加密货币的"基本面"是固定描述
-                core_futures[executor.submit(self._get_crypto_info, symbol)] = "fundamental"
+                # Crypto data source removed — skip fundamental for Crypto
+                pass
             
             try:
                 for future in as_completed(core_futures, timeout=15):
@@ -156,21 +156,8 @@ class MarketDataCollector:
             data["indicators"] = self._calculate_indicators(data["kline"])
             data["_meta"]["success_items"].append("indicators")
 
-        # === 阶段1.5: Crypto 交易大数据因子 ===
-        if market == 'Crypto':
-            try:
-                data["crypto_factors"] = self._get_crypto_factors(
-                    symbol=symbol,
-                    price_data=data.get("price") or {},
-                    kline_data=data.get("kline") or [],
-                )
-                if data["crypto_factors"]:
-                    data["_meta"]["success_items"].append("crypto_factors")
-                else:
-                    data["_meta"]["failed_items"].append("crypto_factors")
-            except Exception as e:
-                logger.warning(f"Crypto factor fetch failed for {symbol}: {e}")
-                data["_meta"]["failed_items"].append("crypto_factors")
+        # === 阶段1.5: Crypto 交易大数据因子 === (removed — crypto data source stripped)
+        # Crypto factors are no longer collected.
         
         # === 阶段2: 宏观数据 (如果需要) ===
         if include_macro:
