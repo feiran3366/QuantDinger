@@ -1,0 +1,35 @@
+appId: com.axiquant.app
+productName: Axi Quant
+directories:
+  output: dist
+
+mac:
+  category: public.app-category.finance
+  target:
+    - dmg
+  icon: resources/icon.icns
+
+win:
+  target:
+    - nsis
+  icon: resources/icon.ico
+
+linux:
+  target:
+    - AppImage
+  icon: resources/icon.png
+
+nsis:
+  oneClick: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+files:
+  - dist/**/*
+  - resources/**/*
+
+extraResources:
+  - from: ../backend_dist/axiquant-server
+    to: axiquant-server
+    filter:
+      - "**/*"
