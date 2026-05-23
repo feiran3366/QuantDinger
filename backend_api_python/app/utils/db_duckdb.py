@@ -625,6 +625,20 @@ class DuckDBManager:
 
     @classmethod
     def init_schema(cls) -> None:
-        """运行全部 SCHEMA_SQL 语句，创建表和默认数据。"""
+        """Run all SCHEMA_SQL statements, create tables and default data."""
         for stmt in SCHEMA_SQL:
             cls.execute_insert(stmt)
+
+        # Default Agent LLM config (can be overridden via settings UI)
+        _default_configs = [
+            ('llm_provider', 'deepseek', 'agent'),
+            ('llm_model', 'deepseek-chat', 'agent'),
+        ]
+        for key, value, category in _default_configs:
+            # Upsert: only insert if not already present
+            existing = cls.execute_one("SELECT key FROM qd_config WHERE key = ?", [key])
+            if not existing:
+                cls.execute_insert(
+                    "INSERT INTO qd_config (key, value, category) VALUES (?, ?, ?)",
+                    [key, value, category]
+                )

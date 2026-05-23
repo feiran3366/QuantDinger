@@ -323,6 +323,16 @@ def create_app(config_name='default'):
     except Exception as e:
         logger.warning(f"Database initialization note: {e}")
 
+    # Initialize Agent data directories (memory, runs, skills)
+    try:
+        from app.utils.paths import ensure_data_dirs, get_agent_memory_dir, get_agent_runs_dir
+        ensure_data_dirs()
+        os.makedirs(get_agent_memory_dir(), exist_ok=True)
+        os.makedirs(get_agent_runs_dir(), exist_ok=True)
+        logger.info("Agent data directories initialized")
+    except Exception as e:
+        logger.warning(f"Agent data directory initialization note: {e}")
+
     from app.routes import register_routes
     register_routes(app)
     
@@ -346,4 +356,16 @@ def create_app(config_name='default'):
         restore_running_strategies()
     
     return app
+
+
+_agent_registry = None
+
+
+def get_agent_registry():
+    """Get the pre-built Agent tool registry singleton."""
+    global _agent_registry
+    if _agent_registry is None:
+        from app.services.agent.tools import build_registry
+        _agent_registry = build_registry()
+    return _agent_registry
 

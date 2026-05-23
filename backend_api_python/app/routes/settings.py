@@ -1645,3 +1645,163 @@ def test_connection():
     except Exception as e:
         logger.error(f"Connection test failed: {e}")
         return jsonify({'code': 0, 'msg': f'Test failed: {str(e)}'})
+
+
+# ── Agent LLM Configuration (DuckDB-backed, separate from .env AI config) ──
+
+@settings_bp.route('/llm-config', methods=['GET'])
+@login_required
+def get_agent_llm_config():
+    """Return current Agent LLM provider/model settings from DuckDB qd_config.
+
+    Keys stored: llm_provider, llm_model, llm_api_key, llm_base_url.
+    API keys are stored encrypted and returned masked.
+    """
+    from app.utils.db_duckdb import DuckDBManager
+
+    config_keys = ['llm_provider', 'llm_model', 'llm_api_key', 'llm_base_url']
+    result = {}
+    for key in config_keys:
+        row = DuckDBManager.execute_one(
+            "SELECT value FROM qd_config WHERE key = ?",
+            [key]
+        )
+        value = row[0] if row else ''
+        # Mask API keys for security
+        if key == 'llm_api_key' and value:
+            value = value[:8] + '...' + value[-4:] if len(value) > 12 else '***'
+        result[key] = value
+
+    # Defaults for missing keys
+    result.setdefault('llm_provider', 'deepseek')
+    result.setdefault('llm_model', 'deepseek-chat')
+
+    return jsonify({"code": 1, "data": result})
+
+
+@settings_bp.route('/llm-config', methods=['POST'])
+@admin_required
+def update_agent_llm_config():
+    """Update Agent LLM provider/model/API key in DuckDB qd_config.
+
+    Request body: {"llm_provider": "deepseek", "llm_model": "deepseek-chat",
+                   "llm_api_key": "sk-xxx", "llm_base_url": ""}
+
+    API keys are encrypted with credential_crypto before storage.
+    """
+    data = request.get_json() or {}
+
+    from app.utils.db_duckdb import DuckDBManager
+
+    allowed_keys = {'llm_provider', 'llm_model', 'llm_api_key', 'llm_base_url'}
+    updates = {k: v for k, v in data.items() if k in allowed_keys and v}
+
+    # Encrypt API key if provided
+    if 'llm_api_key' in updates:
+        try:
+            from app.utils.credential_crypto import encrypt_credential_blob
+            updates['llm_api_key'] = encrypt_credential_blob(updates['llm_api_key'])
+        except Exception:
+            # If encryption fails (e.g. no SECRET_KEY in local dev), store as-is
+            pass
+
+    for key, value in updates.items():
+        # Upsert: insert if not exists, update if exists
+        existing = DuckDBManager.execute_one(
+            "SELECT key FROM qd_config WHERE key = ?",
+            [key]
+        )
+        if existing:
+            DuckDBManager.execute_insert(
+                "UPDATE qd_config SET value = ? WHERE key = ?",
+                [value, key]
+            )
+        else:
+            DuckDBManager.execute_insert(
+                "INSERT INTO qd_config (key, value, category) VALUES (?, ?, ?)",
+                [key, value, 'agent']
+            )
+
+    return jsonify({"code": 1, "msg": "LLM config updated"})
+
+
+@settings_bp.route('/llm-test', methods=['POST'])
+@login_required
+def test_agent_llm():
+    """Test LLM connection by sending a simple prompt.
+
+    Request body: {"llm_provider": "deepseek", "llm_model": "deepseek-chat",
+                   "llm_api_key": "sk-xxx", "llm_base_url": ""}
+
+    Returns: {"code": 1, "data": {"success": true, "response": "Hi", "latency_ms": 1234}}
+    or: {"code": 0, "msg": "Connection failed: timeout", "data": {"success": false, "error": "..."}}
+    """
+    data = request.get_json() or {}
+
+    try:
+        from app.services.agent.providers.chat import ChatLLM
+
+        # Set env vars for the test — ChatLLM/build_llm reads LANGCHAIN_* env vars
+        import os
+        import time
+
+        provider = data.get('llm_provider', 'deepseek')
+        model = data.get('llm_model', 'deepseek-chat')
+
+        # Map provider to its API key env var
+        env_key_map = {
+            'openai': 'OPENAI_API_KEY',
+            'deepseek': 'DEEPSEEK_API_KEY',
+            'dashscope': 'DASHSCOPE_API_KEY',
+            'qwen': 'DASHSCOPE_API_KEY',
+            'ollama': '',
+        }
+        env_url_map = {
+            'openai': 'OPENAI_BASE_URL',
+            'deepseek': 'DEEPSEEK_BASE_URL',
+            'dashscope': 'DASHSCOPE_BASE_URL',
+            'qwen': 'DASHSCOPE_BASE_URL',
+            'ollama': 'OLLAMA_BASE_URL',
+        }
+
+        api_key = data.get('llm_api_key', '')
+        if api_key:
+            # Decrypt if it's an encrypted blob from qd_config
+            try:
+                from app.utils.credential_crypto import decrypt_credential_blob
+                api_key = decrypt_credential_blob(api_key)
+            except Exception:
+                pass  # Not encrypted or decryption failed — use as-is
+            env_key = env_key_map.get(provider, f'{provider.upper()}_API_KEY')
+            if env_key:
+                os.environ[env_key] = api_key
+
+        base_url = data.get('llm_base_url', '')
+        if base_url:
+            env_url = env_url_map.get(provider, f'{provider.upper()}_BASE_URL')
+            if env_url:
+                os.environ[env_url] = base_url
+
+        # Tell build_llm which provider and model to use
+        os.environ['LANGCHAIN_PROVIDER'] = provider
+        os.environ['LANGCHAIN_MODEL_NAME'] = model
+
+        llm = ChatLLM(model_name=model)
+        start = time.time()
+        response = llm.chat([{"role": "user", "content": "Say 'Hi' in one word."}])
+        latency_ms = int((time.time() - start) * 1000)
+
+        return jsonify({
+            "code": 1,
+            "data": {
+                "success": True,
+                "response": response.content[:100] if response.content else "",
+                "latency_ms": latency_ms,
+            }
+        })
+    except Exception as e:
+        return jsonify({
+            "code": 0,
+            "msg": f"Connection failed: {str(e)[:200]}",
+            "data": {"success": False, "error": str(e)[:500]}
+        }), 200  # Return 200 even on failure so frontend can display the error message
