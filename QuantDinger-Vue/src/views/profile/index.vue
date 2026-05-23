@@ -773,7 +773,7 @@ export default {
           short: 'BN',
           brandBg: 'rgba(243, 186, 47, 0.16)',
           brandColor: '#f0b90b',
-          signupUrl: 'https://www.bsmkweb.cc/register?ref=QUANTDINGER'
+          signupUrl: 'https://www.bsmkweb.cc/register?ref=AXIQUANT'
         },
         {
           id: 'bitget',
@@ -797,7 +797,7 @@ export default {
           short: 'OK',
           brandBg: 'rgba(17, 24, 39, 0.08)',
           brandColor: '#111827',
-          signupUrl: 'https://www.xqmnobxky.com/join/QUANTDINGER'
+          signupUrl: 'https://www.xqmnobxky.com/join/AXIQUANT'
         },
         {
           id: 'gate',

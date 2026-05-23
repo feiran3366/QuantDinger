@@ -180,8 +180,8 @@ request.interceptors.request.use(config => {
       // 尝试设置 cookie（可能因为跨域而失败，但不影响 withCredentials 的工作）
       try {
         // 尝试设置带 domain 的 cookie（仅当在相同域名下时有效）
-        if (window.location.hostname.includes('quantdinger.com')) {
-          document.cookie = `PHPSESSID=${phpsessid}; path=/; domain=.quantdinger.com; SameSite=None; Secure`
+        if (window.location.hostname.includes('axiquant.com')) {
+          document.cookie = `PHPSESSID=${phpsessid}; path=/; domain=.axiquant.com; SameSite=None; Secure`
         } else {
           // 跨域情况下，只能依赖 withCredentials: true 和服务器设置
           // 这里尝试设置，但可能不会成功

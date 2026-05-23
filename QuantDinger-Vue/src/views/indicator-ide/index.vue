@@ -69,7 +69,7 @@
             <div class="ide-guide-bar">
               <a-icon type="book" />
               <span>{{ $t('indicatorIde.devGuideTooltip') }}</span>
-              <a href="https://github.com/brokermr810/QuantDinger/blob/main/docs/STRATEGY_DEV_GUIDE.md" target="_blank" rel="noopener noreferrer" class="ide-guide-link" @click.stop>
+              <a href="https://github.com/brokermr810/Axi Quant/blob/main/docs/STRATEGY_DEV_GUIDE.md" target="_blank" rel="noopener noreferrer" class="ide-guide-link" @click.stop>
                 {{ $t('indicatorIde.devGuide') }} <a-icon type="arrow-right" />
               </a>
             </div>
@@ -2331,7 +2331,7 @@ export default {
     },
 
     openStrategyDirectivesDocs () {
-      const url = 'https://github.com/brokermr810/QuantDinger/blob/main/docs/STRATEGY_DEV_GUIDE.md#41-fixed-stop-loss-take-profit-and-entry-sizing-in-indicatorstrategy'
+      const url = 'https://github.com/brokermr810/Axi Quant/blob/main/docs/STRATEGY_DEV_GUIDE.md#41-fixed-stop-loss-take-profit-and-entry-sizing-in-indicatorstrategy'
       try {
         window.open(url, '_blank', 'noopener')
       } catch (_) { /* ignore */ }

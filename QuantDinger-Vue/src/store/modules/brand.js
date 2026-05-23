@@ -7,9 +7,9 @@ import { getBrandConfig } from '@/api/brand'
  * yet (or fails entirely).
  */
 const DEFAULT_BRAND = {
-  app_name: 'QuantDinger',
+  app_name: 'Axi Quant',
   app_version: '3.0.3',
-  copyright: '© 2025-2026 QuantDinger. All rights reserved.',
+  copyright: '© 2025-2026 Axi Quant. All rights reserved.',
   logos: {
     light: '',
     dark: '',
@@ -18,16 +18,16 @@ const DEFAULT_BRAND = {
   },
   contact: {
     email: 'brokermr810@gmail.com',
-    support_url: 'https://t.me/quantdinger',
-    feature_request_url: 'https://github.com/brokermr810/QuantDinger/issues',
-    live_chat_url: 'https://t.me/quantdinger'
+    support_url: 'https://t.me/axiquant',
+    feature_request_url: 'https://github.com/brokermr810/Axi Quant/issues',
+    live_chat_url: 'https://t.me/axiquant'
   },
   social_accounts: [
-    { name: 'GitHub', icon: 'github', url: 'https://github.com/brokermr810/QuantDinger' },
-    { name: 'X', icon: 'x', url: 'https://x.com/quantdinger_en' },
+    { name: 'GitHub', icon: 'github', url: 'https://github.com/brokermr810/Axi Quant' },
+    { name: 'X', icon: 'x', url: 'https://x.com/axiquant_en' },
     { name: 'Discord', icon: 'discord', url: 'https://discord.com/invite/tyx5B6TChr' },
-    { name: 'Telegram', icon: 'telegram', url: 'https://t.me/quantdinger' },
-    { name: 'YouTube', icon: 'youtube', url: 'https://youtube.com/@quantdinger' }
+    { name: 'Telegram', icon: 'telegram', url: 'https://t.me/axiquant' },
+    { name: 'YouTube', icon: 'youtube', url: 'https://youtube.com/@axiquant' }
   ],
   legal: {
     user_agreement_url: '',
@@ -41,7 +41,7 @@ const DEFAULT_BRAND = {
   }
 }
 
-const STORAGE_KEY = 'quantdinger.brand-config.v1'
+const STORAGE_KEY = 'axiquant.brand-config.v1'
 
 function readCachedBrand () {
   try {

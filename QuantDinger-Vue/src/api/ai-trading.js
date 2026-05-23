@@ -1,15 +1,15 @@
 import request from '@/utils/request'
 
 const api = {
-  strategies: '/addons/quantdinger/strategy/strategies',
-  createAIStrategy: '/addons/quantdinger/strategy/aiCreate',
-  updateAIStrategy: '/addons/quantdinger/strategy/aiUpdate',
-  deleteStrategy: '/addons/quantdinger/strategy/delete',
-  startStrategy: '/addons/quantdinger/strategy/start',
-  stopStrategy: '/addons/quantdinger/strategy/stop',
-  testConnection: '/addons/quantdinger/strategy/testConnection',
-  aiDecisions: '/addons/quantdinger/strategy/aiDecisions',
-  getCryptoSymbols: '/addons/quantdinger/strategy/getCryptoSymbols'
+  strategies: '/addons/axiquant/strategy/strategies',
+  createAIStrategy: '/addons/axiquant/strategy/aiCreate',
+  updateAIStrategy: '/addons/axiquant/strategy/aiUpdate',
+  deleteStrategy: '/addons/axiquant/strategy/delete',
+  startStrategy: '/addons/axiquant/strategy/start',
+  stopStrategy: '/addons/axiquant/strategy/stop',
+  testConnection: '/addons/axiquant/strategy/testConnection',
+  aiDecisions: '/addons/axiquant/strategy/aiDecisions',
+  getCryptoSymbols: '/addons/axiquant/strategy/getCryptoSymbols'
 }
 
 /**
