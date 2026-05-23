@@ -1,27 +1,46 @@
 import { app } from 'electron'
 import path from 'path'
+import fs from 'fs'
 
-/**
- * Ensures required data directories exist for the Electron app.
- * Stub — will be replaced with full implementation in a later task.
- */
-export function ensureDataDirs(): void {
-  const userDataPath = app.getPath('userData')
-  const dirs = [
-    path.join(userDataPath, 'flask-data'),
-    path.join(userDataPath, 'logs'),
-  ]
-  // TODO: fs.mkdirSync for each dir with { recursive: true }
-}
-
-export function getDataPath(): string {
+export function getAppDataDir(): string {
   return app.getPath('userData')
 }
 
-export function getFlaskDataPath(): string {
-  return path.join(app.getPath('userData'), 'flask-data')
+export function getDBPath(): string {
+  return path.join(getAppDataDir(), 'axiquant.duckdb')
 }
 
-export function getLogsPath(): string {
-  return path.join(app.getPath('userData'), 'logs')
+export function getLogsDir(): string {
+  return path.join(getAppDataDir(), 'logs')
+}
+
+export function getExportsDir(): string {
+  return path.join(getAppDataDir(), 'exports')
+}
+
+export function getUploadsDir(): string {
+  return path.join(getAppDataDir(), 'uploads')
+}
+
+export function getResourcesDir(): string {
+  if (app.isPackaged) {
+    return process.resourcesPath
+  }
+  return path.join(app.getAppPath(), '..', 'backend_api_python')
+}
+
+export function getFlaskExecutablePath(): string {
+  if (app.isPackaged) {
+    return path.join(getResourcesDir(), 'axiquant-server')
+  }
+  return 'python'
+}
+
+export function ensureDataDirs(): void {
+  const dirs = [getAppDataDir(), getLogsDir(), getExportsDir(), getUploadsDir()]
+  for (const dir of dirs) {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true })
+    }
+  }
 }

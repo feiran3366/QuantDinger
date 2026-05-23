@@ -1,29 +1,64 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, shell } from 'electron'
+import path from 'path'
 
-/**
- * Manages the main Electron browser window.
- * Stub — will be replaced with full implementation in a later task.
- */
+const FLASK_PORT = 5000
+
 export class WindowManager {
-  private win: BrowserWindow | null = null
+  private mainWindow: BrowserWindow | null = null
 
-  create(): void {
-    // TODO: create BrowserWindow with proper config, load Vue frontend URL
+  create(): BrowserWindow {
+    this.mainWindow = new BrowserWindow({
+      width: 1200,
+      height: 800,
+      minWidth: 800,
+      minHeight: 600,
+      title: 'Axi Quant',
+      webPreferences: {
+        preload: path.join(__dirname, '..', 'preload', 'preload.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+      show: false,
+    })
+
+    this.mainWindow.loadURL(`http://localhost:${FLASK_PORT}`)
+
+    this.mainWindow.once('ready-to-show', () => {
+      this.mainWindow?.show()
+    })
+
+    this.mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        shell.openExternal(url)
+      }
+      return { action: 'deny' }
+    })
+
+    this.mainWindow.on('close', (event) => {
+      event.preventDefault()
+      this.mainWindow?.hide()
+    })
+
+    return this.mainWindow
   }
 
   show(): void {
-    if (this.win) {
-      this.win.show()
+    if (this.mainWindow) {
+      this.mainWindow.show()
+      this.mainWindow.focus()
     }
   }
 
   hide(): void {
-    if (this.win) {
-      this.win.hide()
-    }
+    this.mainWindow?.hide()
   }
 
-  getWindow(): BrowserWindow | null {
-    return this.win
+  getMainWindow(): BrowserWindow | null {
+    return this.mainWindow
+  }
+
+  destroy(): void {
+    this.mainWindow?.destroy()
+    this.mainWindow = null
   }
 }
