@@ -10,7 +10,9 @@
     "dist": "electron-builder",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux"
+    "dist:linux": "electron-builder --linux",
+    "dev:flask": "echo 'Start Flask manually: cd backend_api_python && source .venv/bin/activate && python run.py'",
+    "dev:frontend": "echo 'Start frontend manually: cd AxiQuant-Vue3 && pnpm dev'"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"
