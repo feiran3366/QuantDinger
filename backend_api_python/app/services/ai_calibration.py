@@ -65,14 +65,14 @@ class AICalibrationService:
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS qd_ai_calibration (
-                        id SERIAL PRIMARY KEY,
+                        id INTEGER PRIMARY KEY,
                         market VARCHAR(50) NOT NULL,
                         buy_threshold DECIMAL(10,4) NOT NULL,
                         sell_threshold DECIMAL(10,4) NOT NULL,
                         min_consensus_abs_override DECIMAL(10,4) NOT NULL,
                         quality_hold_threshold DECIMAL(10,4) NOT NULL,
-                        validated_at TIMESTAMP DEFAULT NOW(),
-                        created_at TIMESTAMP DEFAULT NOW()
+                        validated_at TIMESTAMP DEFAULT current_timestamp,
+                        created_at TIMESTAMP DEFAULT current_timestamp
                     );
                     """
                 )

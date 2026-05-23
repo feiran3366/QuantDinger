@@ -51,7 +51,7 @@ class AnalysisMemory:
                 # 创建表（如果不存在）
                 cur.execute("""
                     CREATE TABLE IF NOT EXISTS qd_analysis_memory (
-                        id SERIAL PRIMARY KEY,
+                        id INTEGER PRIMARY KEY,
                         user_id INT,
                         market VARCHAR(50) NOT NULL,
                         symbol VARCHAR(50) NOT NULL,
@@ -59,18 +59,18 @@ class AnalysisMemory:
                         confidence INT DEFAULT 50,
                         price_at_analysis DECIMAL(24, 8),
                         summary TEXT,
-                        reasons JSONB,
-                        scores JSONB,
-                        indicators_snapshot JSONB,
-                        raw_result JSONB,
+                        reasons JSON,
+                        scores JSON,
+                        indicators_snapshot JSON,
+                        raw_result JSON,
                         consensus_score DECIMAL(24, 8),
                         consensus_abs DECIMAL(24, 8),
                         agreement_ratio DECIMAL(10, 6),
                         quality_multiplier DECIMAL(10, 6),
                         task_status VARCHAR(20) DEFAULT 'completed',
                         task_error TEXT,
-                        updated_at TIMESTAMP DEFAULT NOW(),
-                        created_at TIMESTAMP DEFAULT NOW(),
+                        updated_at TIMESTAMP DEFAULT current_timestamp,
+                        created_at TIMESTAMP DEFAULT current_timestamp,
                         validated_at TIMESTAMP,
                         actual_outcome VARCHAR(20),
                         actual_return_pct DECIMAL(10, 4),
@@ -80,88 +80,20 @@ class AnalysisMemory:
                     );
                 """)
                 
-                # 检查并添加缺失的列（用于已存在的表）
+                # DuckDB does not support DO $$ blocks or RETURNING.
+                # CREATE TABLE IF NOT EXISTS handles schema in init_schema();
+                # column additions are handled there too.
+                # Just create indexes here.
                 cur.execute("""
-                    DO $$
-                    BEGIN
-                        -- 添加 user_id 列（如果不存在）
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns 
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'user_id'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN user_id INT;
-                        END IF;
-                        
-                        -- 添加 raw_result 列（如果不存在）
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns 
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'raw_result'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN raw_result JSONB;
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns 
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'consensus_score'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN consensus_score DECIMAL(24, 8);
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns 
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'consensus_abs'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN consensus_abs DECIMAL(24, 8);
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns 
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'agreement_ratio'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN agreement_ratio DECIMAL(10, 6);
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns 
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'quality_multiplier'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN quality_multiplier DECIMAL(10, 6);
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'task_status'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN task_status VARCHAR(20) DEFAULT 'completed';
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'task_error'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN task_error TEXT;
-                        END IF;
-
-                        IF NOT EXISTS (
-                            SELECT 1 FROM information_schema.columns
-                            WHERE table_name = 'qd_analysis_memory' AND column_name = 'updated_at'
-                        ) THEN
-                            ALTER TABLE qd_analysis_memory ADD COLUMN updated_at TIMESTAMP DEFAULT NOW();
-                        END IF;
-                    END $$;
-                """)
-                
-                # 创建索引
-                cur.execute("""
-                    CREATE INDEX IF NOT EXISTS idx_analysis_memory_symbol 
+                    CREATE INDEX IF NOT EXISTS idx_analysis_memory_symbol
                     ON qd_analysis_memory(market, symbol);
-                    
-                    CREATE INDEX IF NOT EXISTS idx_analysis_memory_created 
+
+                    CREATE INDEX IF NOT EXISTS idx_analysis_memory_created
                     ON qd_analysis_memory(created_at DESC);
-                    
-                    CREATE INDEX IF NOT EXISTS idx_analysis_memory_validated 
-                    ON qd_analysis_memory(validated_at) WHERE validated_at IS NOT NULL;
-                    
+
+                    CREATE INDEX IF NOT EXISTS idx_analysis_memory_validated
+                    ON qd_analysis_memory(validated_at);
+
                     CREATE INDEX IF NOT EXISTS idx_analysis_memory_user
                     ON qd_analysis_memory(user_id);
                 """)
@@ -211,17 +143,15 @@ class AnalysisMemory:
                         price_at_analysis, summary, reasons, scores, indicators_snapshot, raw_result,
                         consensus_score, consensus_abs, agreement_ratio, quality_multiplier,
                         task_status, task_error, updated_at
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                              %s, %s, %s, %s, %s, %s, NOW())
-                    RETURNING id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                              ?, ?, ?, ?, ?, ?, current_timestamp)
                 """, (
                     user_id, market, symbol, decision, confidence,
                     price, summary, reasons, scores, indicators, raw,
                     consensus_score, consensus_abs, agreement_ratio, quality_multiplier,
                     "completed", "",
                 ))
-                
-                # 使用 lastrowid 属性获取 ID（execute 内部已经处理了 RETURNING）
+
                 memory_id = cur.lastrowid
                 db.commit()
                 cur.close()
@@ -420,14 +350,12 @@ class AnalysisMemory:
                     ) VALUES (%s, %s, %s, %s, %s,
                               %s, %s, %s, %s, %s,
                               %s, %s, NOW(), NOW())
-                    RETURNING id
                 """, (
                     user_id, market, symbol, "HOLD", 0,
                     summary, reasons, scores, indicators, raw,
                     "processing", "",
                 ))
-                # PostgresCursor.execute() 会在 INSERT 时提前 fetchone() 消耗 RETURNING 结果，
-                # 所以这里不要再 cur.fetchone()，直接取 lastrowid。
+                # DuckDB: no RETURNING; use lastrowid after INSERT
                 memory_id = cur.lastrowid
                 db.commit()
                 cur.close()
