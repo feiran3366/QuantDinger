@@ -4,7 +4,7 @@
 
 改进版本（参考 daily_stock_analysis 项目）:
 - 熔断器保护 (circuit_breaker)
-- 数据缓存 (cache_manager)
+- 数据缓存 (in-memory DataCache)
 - 防封禁策略 (rate_limiter)
 """
 from app.data_sources.factory import DataSourceFactory

@@ -31,18 +31,18 @@ class DuckDBConfig(metaclass=MetaDuckDBConfig):
     pass
 
 
-# ── CacheConfig stub (Task 5 will remove the full Redis cache layer) ──
-# Preserved here so app/utils/cache.py can still import it.
-# Redis is permanently disabled; only in-memory caching remains.
+# ── CacheConfig — in-memory TTL configuration ──
+# Redis has been removed (Phase 1A).  TTL values are kept for service use;
+# the in-memory CacheManager enforces them via its own expiry logic.
 
 
 class MetaCacheConfig(type):
-    """In-memory cache configuration — Redis is disabled, TTLs kept for service use"""
+    """In-memory cache configuration — TTL values for CacheManager"""
 
     @property
     def ENABLED(cls):
-        """Redis cache is permanently disabled; always returns False"""
-        return False
+        """Always True — in-memory cache is always active (no Redis toggle needed)."""
+        return True
 
     @property
     def DEFAULT_EXPIRE(cls):
@@ -66,5 +66,5 @@ class MetaCacheConfig(type):
 
 
 class CacheConfig(metaclass=MetaCacheConfig):
-    """Cache configuration — in-memory only (Redis removed)"""
+    """Cache configuration — in-memory only"""
     pass

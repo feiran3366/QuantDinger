@@ -10,7 +10,7 @@ os.environ.setdefault("SECRET_KEY", "test-secret-key-for-unit-tests")
 os.environ.setdefault("ADMIN_USER", "testadmin")
 os.environ.setdefault("ADMIN_PASSWORD", "testpass123")
 os.environ.setdefault("TQDM_DISABLE", "1")
-os.environ.setdefault("CACHE_ENABLED", "false")
+# CACHE_ENABLED removed — in-memory cache is always active (no Redis toggle)
 
 import pytest
 from app import create_app

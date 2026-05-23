@@ -13,7 +13,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from app.services.kline import KlineService
 from app.utils.logger import get_logger
-from app.utils.cache import CacheManager
 from app.utils.db import get_db_connection
 from app.utils.auth import login_required
 from app.services.symbol_name import resolve_symbol_name, normalize_crypto_symbol
@@ -23,7 +22,6 @@ logger = get_logger(__name__)
 
 portfolio_bp = Blueprint('portfolio', __name__)
 kline_service = KlineService()
-cache = CacheManager()
 
 # Thread pool for parallel price fetching.
 # Lower concurrency to avoid triggering API limits (especially for forex/US

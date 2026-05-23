@@ -42,7 +42,7 @@ class TradingExecutor:
         self.running_strategies = {}  # {strategy_id: thread}
         self.lock = threading.Lock()
         # Local-only lightweight in-memory price cache (symbol -> (price, expiry_ts)).
-        # This replaces the old Redis-based PriceCache for local deployments.
+        # Redis-based PriceCache was removed in Phase 1A (DuckDB migration).
         self._price_cache = {}
         self._price_cache_lock = threading.Lock()
         # Default to 10s to match the unified tick cadence.

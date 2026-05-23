@@ -1,7 +1,11 @@
 """
-Cache utilities.
-Local-first behavior: use in-memory cache by default.
-Redis is only used when explicitly enabled via environment variables.
+Cache utilities — in-memory only (Redis removed).
+
+All Redis code has been removed; the CacheManager is now a thin wrapper
+over a thread-safe in-memory dict with TTL expiry.  This is sufficient for
+a single-process DuckDB deployment where the database itself handles
+persistent queries and the cache is just a request-coalescing layer to
+avoid hammering upstream APIs (yfinance, CoinGecko, etc.).
 """
 import time
 import threading
@@ -9,18 +13,17 @@ from typing import Optional, Any
 import json
 
 from app.utils.logger import get_logger
-from app.config import CacheConfig
 
 logger = get_logger(__name__)
 
 
 class MemoryCache:
-    """内存缓存（Redis 不可用时的备选方案）"""
-    
+    """Thread-safe in-memory cache with TTL expiry."""
+
     def __init__(self):
-        self._cache = {}
+        self._cache: dict[str, tuple[str, float]] = {}
         self._lock = threading.Lock()
-    
+
     def get(self, key: str) -> Optional[str]:
         with self._lock:
             if key in self._cache:
@@ -30,28 +33,37 @@ class MemoryCache:
                 else:
                     del self._cache[key]
             return None
-    
+
     def setex(self, key: str, ttl: int, value: str):
         with self._lock:
             expiry = time.time() + ttl
             self._cache[key] = (value, expiry)
-    
+
     def delete(self, key: str):
         with self._lock:
             if key in self._cache:
                 del self._cache[key]
-    
+
     def clear(self):
         with self._lock:
             self._cache.clear()
 
+    def keys(self) -> list[str]:
+        """Return all non-expired keys (used by clear_cache for prefix scan)."""
+        now = time.time()
+        with self._lock:
+            return [
+                k for k, (_, expiry) in self._cache.items()
+                if expiry > now
+            ]
+
 
 class CacheManager:
-    """缓存管理器"""
-    
+    """Cache manager — singleton, in-memory only."""
+
     _instance = None
     _lock = threading.Lock()
-    
+
     def __new__(cls):
         if cls._instance is None:
             with cls._lock:
@@ -59,46 +71,16 @@ class CacheManager:
                     cls._instance = super().__new__(cls)
                     cls._instance._initialized = False
         return cls._instance
-    
+
     def __init__(self):
         if self._initialized:
             return
-            
+
         self._initialized = True
-        self._client = None
-        self._use_redis = False
+        self._client = MemoryCache()
 
-        # Local-first: do NOT touch Redis unless explicitly enabled.
-        if not CacheConfig.ENABLED:
-            self._client = MemoryCache()
-            self._use_redis = False
-            return
-
-        # Try Redis only when enabled.
-        try:
-            import redis
-            from app.config import RedisConfig
-
-            self._client = redis.Redis(
-                host=RedisConfig.HOST,
-                port=RedisConfig.PORT,
-                db=RedisConfig.DB,
-                password=RedisConfig.PASSWORD,
-                decode_responses=True,
-                socket_connect_timeout=RedisConfig.CONNECT_TIMEOUT,
-                socket_timeout=RedisConfig.SOCKET_TIMEOUT
-            )
-            self._client.ping()
-            self._use_redis = True
-            logger.info("Redis cache connected")
-        except Exception as e:
-            # Fall back silently (keep startup logs clean in local mode).
-            logger.info(f"Redis is enabled but unavailable; using in-memory cache instead: {e}")
-            self._client = MemoryCache()
-            self._use_redis = False
-    
     def get(self, key: str) -> Optional[Any]:
-        """获取缓存"""
+        """Get cached value (JSON-deserialized)."""
         try:
             data = self._client.get(key)
             if data:
@@ -107,22 +89,33 @@ class CacheManager:
         except Exception as e:
             logger.error(f"Cache read failed: {e}")
             return None
-    
+
     def set(self, key: str, value: Any, ttl: int = 300):
-        """设置缓存"""
+        """Set cached value (JSON-serialized) with TTL in seconds."""
         try:
             self._client.setex(key, ttl, json.dumps(value))
         except Exception as e:
             logger.error(f"Cache write failed: {e}")
-    
+
     def delete(self, key: str):
-        """删除缓存"""
+        """Delete a cached key."""
         try:
             self._client.delete(key)
         except Exception as e:
             logger.error(f"Cache delete failed: {e}")
-    
-    @property
-    def is_redis(self) -> bool:
-        return self._use_redis
 
+    def delete_prefix(self, prefix: str):
+        """Delete all keys starting with *prefix* (replaces Redis SCAN)."""
+        try:
+            for key in self._client.keys():
+                if key.startswith(prefix):
+                    self._client.delete(key)
+        except Exception as e:
+            logger.error(f"Cache prefix delete failed: {e}")
+
+    def clear(self):
+        """Clear all cached data."""
+        try:
+            self._client.clear()
+        except Exception as e:
+            logger.error(f"Cache clear failed: {e}")

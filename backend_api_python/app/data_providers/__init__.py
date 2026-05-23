@@ -5,8 +5,8 @@ Shared cache and utility helpers live here; domain-specific fetchers are
 organised into sub-modules (crypto, forex, ...).
 
 The cache layer delegates to :class:`app.utils.cache.CacheManager`, which
-transparently uses **Redis** when configured (``CACHE_ENABLED=true``) or
-falls back to a thread-safe in-memory dict.
+uses a thread-safe in-memory dict with TTL expiry.  Redis has been removed
+(Phase 1A DuckDB migration).
 
 Beyond plain get/set this module also exposes three production-grade
 helpers used by the global-market routes:
@@ -121,8 +121,7 @@ def _wrap_envelope(value: Any, hard_ttl: int) -> dict:
     """Wrap a cached payload with freshness metadata.
 
     We use a JSON envelope so the SWR layer can tell "is this still fresh?"
-    without needing TTL introspection on the underlying backend (which
-    differs for Redis vs MemoryCache).
+    without needing TTL introspection on the underlying backend.
     """
     now = time.time()
     return {
@@ -175,9 +174,9 @@ def get_cached(key: str, ttl: int | None = None) -> Optional[Any]:
 def set_cached(key: str, data: Any, ttl: int | None = None):
     """Write a cache entry, wrapping it in a freshness envelope.
 
-    The backend Redis/MemoryCache layer also enforces its own expiry; we
-    set it to ``hard_ttl * SWR_MULTIPLIER`` so SWR reads can still see the
-    stale value after the soft expiry.
+    The backend MemoryCache layer enforces its own expiry; we set it to
+    ``hard_ttl * SWR_MULTIPLIER`` so SWR reads can still see the stale value
+    after the soft expiry.
     """
     effective_ttl = ttl or CACHE_TTL.get(key, _DEFAULT_TTL)
     envelope = _wrap_envelope(data, effective_ttl)
@@ -304,20 +303,10 @@ def invalidate(key: str) -> None:
 def clear_cache():
     """Clear all cached data (used by /refresh endpoint).
 
-    For Redis this deletes ``dp:*`` keys; for the in-memory backend it
-    clears the whole dict (acceptable — only market data lives here).
+    Deletes all ``dp:*`` keys from the in-memory cache.
     """
     cm = _cm()
-    if hasattr(cm, "_client") and hasattr(cm._client, "clear"):
-        cm._client.clear()
-    else:
-        try:
-            import redis as _redis
-            if isinstance(cm._client, _redis.Redis):
-                for key in cm._client.scan_iter("dp:*"):
-                    cm._client.delete(key)
-        except Exception:
-            pass
+    cm.delete_prefix("dp:")
 
 
 def safe_float(v: Any, default: float = 0.0) -> float:
