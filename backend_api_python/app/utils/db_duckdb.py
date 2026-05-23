@@ -58,27 +58,7 @@ SCHEMA_SQL: list[str] = [
         created_at      TIMESTAMP DEFAULT current_timestamp,
         paid_at         TIMESTAMP
     )""",
-    # ── 1.56. USDT Orders ──
-    """CREATE TABLE IF NOT EXISTS qd_usdt_orders (
-        id              INTEGER PRIMARY KEY,
-        user_id         INTEGER NOT NULL,
-        plan            VARCHAR NOT NULL,
-        chain           VARCHAR NOT NULL DEFAULT 'TRC20',
-        currency        VARCHAR NOT NULL DEFAULT 'USDT',
-        amount_usdt     DOUBLE NOT NULL DEFAULT 0,
-        amount_suffix   DOUBLE NOT NULL DEFAULT 0,
-        address         VARCHAR NOT NULL DEFAULT '',
-        payment_uri     VARCHAR NOT NULL DEFAULT '',
-        matched_via     VARCHAR NOT NULL DEFAULT 'amount_suffix',
-        status          VARCHAR NOT NULL DEFAULT 'pending',
-        tx_hash         VARCHAR DEFAULT '',
-        paid_at         TIMESTAMP,
-        confirmed_at    TIMESTAMP,
-        expires_at      TIMESTAMP,
-        created_at      TIMESTAMP DEFAULT current_timestamp,
-        updated_at      TIMESTAMP DEFAULT current_timestamp
-    )""",
-    # ── 1.59. OAuth States ──
+    # ── 1.6. OAuth States ──
     """CREATE TABLE IF NOT EXISTS qd_oauth_states (
         state           VARCHAR PRIMARY KEY,
         provider        VARCHAR NOT NULL,
@@ -476,32 +456,6 @@ SCHEMA_SQL: list[str] = [
         is_deleted      INTEGER DEFAULT 0,
         created_at      TIMESTAMP DEFAULT current_timestamp,
         updated_at      TIMESTAMP DEFAULT current_timestamp
-    )""",
-    # ── Quick Trades ──
-    """CREATE TABLE IF NOT EXISTS qd_quick_trades (
-        id              INTEGER PRIMARY KEY,
-        user_id         INTEGER NOT NULL,
-        credential_id   INTEGER DEFAULT 0,
-        exchange_id     VARCHAR NOT NULL DEFAULT '',
-        symbol          VARCHAR NOT NULL DEFAULT '',
-        side            VARCHAR NOT NULL DEFAULT '',
-        order_type      VARCHAR NOT NULL DEFAULT 'market',
-        amount          DOUBLE DEFAULT 0,
-        price           DOUBLE DEFAULT 0,
-        leverage        INTEGER DEFAULT 1,
-        market_type     VARCHAR DEFAULT 'swap',
-        tp_price        DOUBLE DEFAULT 0,
-        sl_price        DOUBLE DEFAULT 0,
-        status          VARCHAR DEFAULT 'submitted',
-        exchange_order_id VARCHAR DEFAULT '',
-        filled_amount   DOUBLE DEFAULT 0,
-        avg_fill_price  DOUBLE DEFAULT 0,
-        commission      DOUBLE DEFAULT 0,
-        commission_ccy  VARCHAR DEFAULT '',
-        error_msg       VARCHAR DEFAULT '',
-        source          VARCHAR DEFAULT 'manual',
-        raw_result      VARCHAR,
-        created_at      TIMESTAMP DEFAULT current_timestamp
     )""",
     # ── 30. Agent Gateway ──
     """CREATE TABLE IF NOT EXISTS qd_agent_tokens (
