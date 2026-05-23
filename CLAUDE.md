@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Axi Quant is a self-hosted quantitative trading platform: AI-assisted research, Python-native strategies, backtesting, and live trading (crypto via CCXT, IBKR stocks, MT5 forex, Alpaca US stocks/ETFs/crypto). Monorepo with a Flask backend, Vue 2 frontend, MCP server, and Docker Compose orchestration.
+Axi Quant is a self-hosted quantitative trading platform for A-stock/HK-stock/US-stock individual investors: AI-assisted research, simulated trading, Python-native strategies, backtesting. Monorepo with a Flask backend, Vue 3 frontend (AxiQuant-Vue3), MCP server, DuckDB, and Docker Compose orchestration.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Axi Quant is a self-hosted quantitative trading platform: AI-assisted research, 
 ```bash
 docker compose up -d --build          # full stack: postgres, redis, backend, frontend
 docker compose up -d backend          # rebuild backend only
-docker compose build frontend         # rebuild frontend from local ./AxiQuant-Vue/
+docker compose build frontend         # rebuild frontend from local ./AxiQuant-Vue3/
 docker compose logs -f backend        # tail backend logs
 ```
 
@@ -36,15 +36,14 @@ pytest tests/test_strategy_lifecycle.py -v   # single file
 pytest tests/ -k "test_health" -v     # by name pattern
 ```
 
-### Frontend (Vue 2, private source in ./AxiQuant-Vue/)
+### Frontend (Vue 3, source in ./AxiQuant-Vue3/)
 
 ```bash
-cd AxiQuant-Vue
+cd AxiQuant-Vue3
 pnpm install
-pnpm serve                            # dev server with HMR
-pnpm build                            # production build
-pnpm lint                             # ESLint
-pnpm test:unit                        # Jest unit tests
+pnpm dev                               # Vite dev server with HMR on :8889
+pnpm build                             # production build
+pnpm lint                               # ESLint
 ```
 
 ### MCP server
@@ -68,10 +67,9 @@ node scripts/i18n-fill-ai.js --all    # AI-translate all missing keys (needs ANT
 
 | Layer | Tech | Port |
 |-------|------|------|
-| Frontend | Vue 2 + Ant Design Vue + ECharts/KlineCharts | 8888 (nginx) |
+| Frontend | Vue 3 + Ant Design Vue 4 + ECharts + TypeScript | 8888 (nginx) |
 | Backend | Flask 3 + Gunicorn | 5000 |
-| Database | PostgreSQL 16 | 5432 |
-| Cache | Redis 7 (LRU, 128 MB) | 6379 |
+| Database | DuckDB (embedded, single-file) | — |
 
 ### Backend structure (`backend_api_python/app/`)
 
