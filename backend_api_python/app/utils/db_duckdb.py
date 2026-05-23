@@ -522,6 +522,52 @@ SCHEMA_SQL: list[str] = [
         note            VARCHAR,
         created_at      TIMESTAMP DEFAULT current_timestamp
     )""",
+    # ── Agent Sessions & Messages ──
+    """CREATE TABLE IF NOT EXISTS qd_agent_session (
+        id              INTEGER PRIMARY KEY,
+        user_id         INTEGER NOT NULL DEFAULT 1,
+        title           VARCHAR NOT NULL DEFAULT '',
+        model_provider  VARCHAR DEFAULT '',
+        model_name      VARCHAR DEFAULT '',
+        system_prompt   VARCHAR DEFAULT '',
+        summary         VARCHAR DEFAULT '',
+        created_at      TIMESTAMP DEFAULT current_timestamp,
+        updated_at      TIMESTAMP DEFAULT current_timestamp
+    )""",
+    """CREATE TABLE IF NOT EXISTS qd_agent_message (
+        id              INTEGER PRIMARY KEY,
+        session_id      INTEGER NOT NULL,
+        role            VARCHAR NOT NULL,
+        content         VARCHAR,
+        tool_name       VARCHAR DEFAULT '',
+        tool_call_id    VARCHAR DEFAULT '',
+        reasoning       VARCHAR DEFAULT '',
+        token_count     INTEGER DEFAULT 0,
+        created_at      TIMESTAMP DEFAULT current_timestamp
+    )""",
+    # ── 31. Agent Session & Messages ──
+    """CREATE TABLE IF NOT EXISTS qd_agent_session (
+        id              INTEGER PRIMARY KEY,
+        user_id         INTEGER NOT NULL DEFAULT 1,
+        title           VARCHAR NOT NULL DEFAULT '',
+        model_provider  VARCHAR DEFAULT '',
+        model_name      VARCHAR DEFAULT '',
+        system_prompt   VARCHAR DEFAULT '',
+        summary         VARCHAR DEFAULT '',
+        created_at      TIMESTAMP DEFAULT current_timestamp,
+        updated_at      TIMESTAMP DEFAULT current_timestamp
+    )""",
+    """CREATE TABLE IF NOT EXISTS qd_agent_message (
+        id              INTEGER PRIMARY KEY,
+        session_id      INTEGER NOT NULL,
+        role            VARCHAR NOT NULL,
+        content         VARCHAR,
+        tool_name       VARCHAR DEFAULT '',
+        tool_call_id    VARCHAR DEFAULT '',
+        reasoning       VARCHAR DEFAULT '',
+        token_count     INTEGER DEFAULT 0,
+        created_at      TIMESTAMP DEFAULT current_timestamp
+    )""",
     # ── Config ──
     """CREATE TABLE IF NOT EXISTS qd_config (
         key             VARCHAR PRIMARY KEY,

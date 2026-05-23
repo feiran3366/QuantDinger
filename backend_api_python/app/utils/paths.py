@@ -45,7 +45,23 @@ def get_uploads_dir() -> str:
     return os.path.join(get_data_dir(), "uploads")
 
 
+def get_agent_memory_dir() -> str:
+    """获取 Agent 持久化记忆目录"""
+    return os.path.join(get_data_dir(), "agent", "memory")
+
+
+def get_agent_runs_dir() -> str:
+    """获取 Agent 运行目录"""
+    return os.path.join(get_data_dir(), "agent", "runs")
+
+
+def get_agent_skills_dir() -> str:
+    """获取 Agent 用户技能目录"""
+    return os.path.join(get_data_dir(), "agent", "skills", "user")
+
+
 def ensure_data_dirs() -> None:
     """确保所有数据目录存在"""
-    for dir_path in [get_data_dir(), get_logs_dir(), get_exports_dir(), get_uploads_dir()]:
+    for dir_path in [get_data_dir(), get_logs_dir(), get_exports_dir(), get_uploads_dir(),
+                     get_agent_memory_dir(), get_agent_runs_dir(), get_agent_skills_dir()]:
         os.makedirs(dir_path, exist_ok=True)
