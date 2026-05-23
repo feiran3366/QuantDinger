@@ -1,6 +1,6 @@
-# Agent Quickstart — using QuantDinger from an AI agent
+# Agent Quickstart — using Axi Quant from an AI agent
 
-This quickstart shows how to drive the QuantDinger Agent Gateway
+This quickstart shows how to drive the Axi Quant Agent Gateway
 (`/api/agent/v1`) from any AI / automation client. It assumes you already
 have the stack running (see the root `README.md`) and admin credentials.
 
@@ -277,12 +277,12 @@ For AI clients that speak MCP (Cursor, Claude-style desktops, cloud agents),
 see [`mcp_server/README.md`](../../mcp_server/README.md) for a thin Python
 server that wraps the read + backtest subset of the Gateway.
 
-Two transports are supported via `QUANTDINGER_MCP_TRANSPORT`:
+Two transports are supported via `AXIQUANT_MCP_TRANSPORT`:
 
 * `stdio` (default) — desktop IDEs that spawn the server as a subprocess.
 * `sse` / `streamable-http` — cloud agents and remote IDEs that connect to a
-  long-running HTTP endpoint. Combine with `QUANTDINGER_MCP_HOST` /
-  `QUANTDINGER_MCP_PORT`.
+  long-running HTTP endpoint. Combine with `AXIQUANT_MCP_HOST` /
+  `AXIQUANT_MCP_PORT`.
 
 ---
 

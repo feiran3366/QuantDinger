@@ -1,9 +1,9 @@
 <div align="center">
-  <a href="https://github.com/brokermr810/QuantDinger">
-    <img src="screenshots/logo.jpg" alt="QuantDinger Logo" width="220" height="220">
+  <a href="https://github.com/brokermr810/Axi Quant">
+    <img src="screenshots/logo.jpg" alt="Axi Quant Logo" width="220" height="220">
   </a>
 
-  <h1>QuantDinger</h1>
+  <h1>Axi Quant</h1>
   <h3>Hệ điều hành giao dịch định lượng AI riêng tư của bạn</h3>
   <p><strong>Một stack triển khai cho nghiên cứu biểu đồ, phân tích thị trường bằng AI, chỉ báo &amp; chiến lược Python, kiểm thử lùi và giao dịch thực—trên máy chủ và khóa API của bạn.</strong></p>
   <p><em>Nền tảng định lượng tự lưu trữ: từ ý tưởng và lập trình hỗ trợ bởi AI đến quy trình giấy và giao dịch thực kết nối sàn; tùy chọn đa người dùng và thanh toán.</em></p>
@@ -25,22 +25,22 @@
       <a href="README_AR.md"><strong>العربية</strong></a>
     </p>
     <p style="margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid #eaeef2; line-height: 2;">
-      <a href="https://ai.quantdinger.com"><strong>SaaS</strong></a>
+      <a href="https://ai.axiquant.com"><strong>SaaS</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
       <a href="https://www.youtube.com/watch?v=tNAZ9uMiUUw"><strong>Video demo</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
-      <a href="https://www.quantdinger.com"><strong>Trang web</strong></a>
+      <a href="https://www.axiquant.com"><strong>Trang web</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
       <a href="https://aws.amazon.com/marketplace/pp/prodview-naanrb7d2mbc6"><strong>AWS Marketplace</strong></a>
     </p>
     <p style="margin: 0; line-height: 2;">
-      <a href="https://t.me/quantdinger"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+      <a href="https://t.me/axiquant"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
       &nbsp;
       <a href="https://discord.com/invite/tyx5B6TChr"><img src="https://img.shields.io/badge/Discord-Server-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
       &nbsp;
-      <a href="https://youtube.com/@quantdinger"><img src="https://img.shields.io/badge/YouTube-%40quantdinger-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a>
+      <a href="https://youtube.com/@axiquant"><img src="https://img.shields.io/badge/YouTube-%40axiquant-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a>
       &nbsp;
-      <a href="https://x.com/QuantDinger_EN"><img src="https://img.shields.io/badge/X-%40QuantDinger_EN-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
+      <a href="https://x.com/Axi Quant_EN"><img src="https://img.shields.io/badge/X-%40Axi Quant_EN-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
     </p>
   </div>
 
@@ -49,7 +49,7 @@
     <img src="https://img.shields.io/badge/Version-3.0.9-orange?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Docker%203.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
     <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
-    <img src="https://img.shields.io/github/stars/brokermr810/QuantDinger?style=flat-square&logo=github" alt="Stars">
+    <img src="https://img.shields.io/github/stars/brokermr810/Axi Quant?style=flat-square&logo=github" alt="Stars">
   </p>
 </div>
 
@@ -61,10 +61,10 @@
 
 ---
 
-> QuantDinger là nền tảng định lượng **tự lưu trữ, ưu tiên cục bộ**, gom **nghiên cứu hỗ trợ AI**, **chiến lược Python gốc**, **kiểm thử lùi** và **giao dịch thực** (tiền mã hóa, cổ phiếu Mỹ qua IBKR, FX qua MT5, cổ phiếu Mỹ / ETF / tiền mã hóa qua Alpaca) trong **một sản phẩm**.
+> Axi Quant là nền tảng định lượng **tự lưu trữ, ưu tiên cục bộ**, gom **nghiên cứu hỗ trợ AI**, **chiến lược Python gốc**, **kiểm thử lùi** và **giao dịch thực** (tiền mã hóa, cổ phiếu Mỹ qua IBKR, FX qua MT5, cổ phiếu Mỹ / ETF / tiền mã hóa qua Alpaca) trong **một sản phẩm**.
 
 <div align="center">
-  <img src="screenshots/architecture.png" alt="Kiến trúc QuantDinger" width="960">
+  <img src="screenshots/architecture.png" alt="Kiến trúc Axi Quant" width="960">
   <p><sub><em>Vòng kín từ nguồn dữ liệu đến chỉ báo, tín hiệu, chiến lược, kiểm thử lùi, phân tích AI và thực thi.</em></sub></p>
 </div>
 
@@ -75,7 +75,7 @@
 ### macOS / Linux
 
 ```bash
-git clone https://github.com/brokermr810/QuantDinger.git && cd QuantDinger && cp backend_api_python/env.example backend_api_python/.env && chmod +x scripts/generate-secret-key.sh && ./scripts/generate-secret-key.sh && docker-compose up -d --build
+git clone https://github.com/brokermr810/Axi Quant.git && cd Axi Quant && cp backend_api_python/env.example backend_api_python/.env && chmod +x scripts/generate-secret-key.sh && ./scripts/generate-secret-key.sh && docker-compose up -d --build
 ```
 
 Nếu không có `docker-compose`, dùng `docker compose`.
@@ -85,8 +85,8 @@ Nếu không có `docker-compose`, dùng `docker compose`.
 Bật **Docker Desktop**, rồi trong PowerShell:
 
 ```powershell
-git clone https://github.com/brokermr810/QuantDinger.git
-Set-Location QuantDinger
+git clone https://github.com/brokermr810/Axi Quant.git
+Set-Location Axi Quant
 Copy-Item backend_api_python\env.example -Destination backend_api_python\.env
 $key = & python -c "import secrets; print(secrets.token_hex(32))" 2>$null
 if (-not $key) { $key = & py -c "import secrets; print(secrets.token_hex(32))" 2>$null }
@@ -101,15 +101,15 @@ Trong Bash của Git for Windows có thể dùng lệnh một dòng như trên m
 
 ---
 
-Mở **`http://localhost:8888`**, đăng nhập **`quantdinger` / `123456`**, rồi **đổi mật khẩu quản trị ngay**. Chi tiết xem [Cài đặt và chạy lần đầu](#cài-đặt-và-chạy-lần-đầu).
+Mở **`http://localhost:8888`**, đăng nhập **`axiquant` / `123456`**, rồi **đổi mật khẩu quản trị ngay**. Chi tiết xem [Cài đặt và chạy lần đầu](#cài-đặt-và-chạy-lần-đầu).
 
 ## Kho liên quan
 
 | Kho | Nội dung |
 |-----|----------|
-| **[QuantDinger](https://github.com/brokermr810/QuantDinger)** (kho này) | Backend, Compose, tài liệu, web đã build |
-| **[QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue)** | **Mã nguồn web** (Vue) — tag `v*` tự động phát hành `ghcr.io/brokermr810/quantdinger-frontend` |
-| **[QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile)** | **Ứng dụng di động** (mã nguồn mở) |
+| **[Axi Quant](https://github.com/brokermr810/Axi Quant)** (kho này) | Backend, Compose, tài liệu, web đã build |
+| **[AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue)** | **Mã nguồn web** (Vue) — tag `v*` tự động phát hành `ghcr.io/brokermr810/axiquant-frontend` |
+| **[Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile)** | **Ứng dụng di động** (mã nguồn mở) |
 
 <h2 id="mcp--agent-gateway">MCP / Agent Gateway</h2>
 
@@ -117,7 +117,7 @@ Dành cho **Cursor / Claude Code / Codex**: **Model Context Protocol (MCP)** và
 
 - **Hướng dẫn kết nối:** [**MCP_SETUP.md**](agent/MCP_SETUP.md) — Hosted / tự host, stdio cục bộ, HTTP từ xa, Claude Code CLI gộp trong một trang.
 - [AGENT_QUICKSTART.md](agent/AGENT_QUICKSTART.md) · [AI_INTEGRATION_DESIGN.md](agent/AI_INTEGRATION_DESIGN.md) · [agent-openapi.json](agent/agent-openapi.json)
-- Máy chủ MCP: [`../mcp_server/README.md`](../mcp_server/README.md) · PyPI [`quantdinger-mcp`](https://pypi.org/project/quantdinger-mcp/)
+- Máy chủ MCP: [`../mcp_server/README.md`](../mcp_server/README.md) · PyPI [`axiquant-mcp`](https://pypi.org/project/axiquant-mcp/)
 
 **Bảo mật:** Mọi lệnh gọi Agent được ghi vào nhật ký kiểm toán. Token giao dịch (T) mặc định chỉ **giấy**; giao dịch thực cần cả `AGENT_LIVE_TRADING_ENABLED=true` trên máy chủ và `paper_only=false` trên token.
 
@@ -203,12 +203,12 @@ flowchart LR
 3. `docker-compose up -d --build`
    - **Tùy chọn (không cần clone repo)**: kéo image backend + frontend đa kiến trúc (amd64/arm64) sẵn từ GHCR:
      ```bash
-     curl -O https://raw.githubusercontent.com/brokermr810/QuantDinger/main/docker-compose.ghcr.yml
-     curl -o backend.env https://raw.githubusercontent.com/brokermr810/QuantDinger/main/backend_api_python/env.example
+     curl -O https://raw.githubusercontent.com/brokermr810/Axi Quant/main/docker-compose.ghcr.yml
+     curl -o backend.env https://raw.githubusercontent.com/brokermr810/Axi Quant/main/backend_api_python/env.example
      docker compose -f docker-compose.ghcr.yml up -d
      ```
-     Image mặc định: `ghcr.io/brokermr810/quantdinger-{backend,frontend}:latest`. Ghim đồng thời cả hai bằng `IMAGE_TAG=v3.0.9` trong `.env` cục bộ, hoặc ghim từng bên với `BACKEND_TAG` / `FRONTEND_TAG`.
-   - **Phát triển frontend cục bộ**: clone `QuantDinger-Vue` vào `./QuantDinger-Vue/` (đã gitignore) rồi chạy `docker compose up -d --build`. Chi tiết xem [README tiếng Anh](../README.md#alternative-build-the-frontend-from-vue-source).
+     Image mặc định: `ghcr.io/brokermr810/axiquant-{backend,frontend}:latest`. Ghim đồng thời cả hai bằng `IMAGE_TAG=v3.0.9` trong `.env` cục bộ, hoặc ghim từng bên với `BACKEND_TAG` / `FRONTEND_TAG`.
+   - **Phát triển frontend cục bộ**: clone `AxiQuant-Vue` vào `./AxiQuant-Vue/` (đã gitignore) rồi chạy `docker compose up -d --build`. Chi tiết xem [README tiếng Anh](../README.md#alternative-build-the-frontend-from-vue-source).
 4. **Web:** `http://localhost:8888` · **Sức khỏe API:** `http://localhost:5000/api/health`
 5. Đổi mật khẩu quản trị mặc định trước production. Đặt **`FRONTEND_URL`** trong `backend_api_python/.env` đúng URL thực tế.
 
@@ -234,36 +234,36 @@ Khác: [multi-user-setup.md](multi-user-setup.md) · [IBKR](IBKR_TRADING_GUIDE_E
 
 **Viết chiến lược bằng Python được không?** Có, hỗ trợ `IndicatorStrategy` và `ScriptStrategy`.
 
-**Thương mại?** Backend **Apache 2.0**. Frontend [QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue) có giấy phép riêng—đọc kỹ trước khi dùng thương mại. Di động theo [QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile).
+**Thương mại?** Backend **Apache 2.0**. Frontend [AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue) có giấy phép riêng—đọc kỹ trước khi dùng thương mại. Di động theo [Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile).
 
-**Có ứng dụng di động không?** Xem [QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile).
+**Có ứng dụng di động không?** Xem [Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile).
 
 ## Liên kết giới thiệu sàn (tham khảo)
 
 | Sàn | Liên kết |
 |-----|----------|
-| Binance | [Đăng ký](https://www.bsmkweb.cc/register?ref=QUANTDINGER) |
-| OKX | [Đăng ký](https://www.xqmnobxky.com/join/QUANTDINGER) |
+| Binance | [Đăng ký](https://www.bsmkweb.cc/register?ref=AXIQUANT) |
+| OKX | [Đăng ký](https://www.xqmnobxky.com/join/AXIQUANT) |
 | Bybit | [Đăng ký](https://partner.bybit.com/b/DINGER) |
 
 ## Giấy phép
 
 - Backend: **Apache License 2.0** ([`../LICENSE`](../LICENSE))
-- Web UI đi kèm: phân phối dựng sẵn. Mã nguồn tại [QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue) (giấy phép riêng)
+- Web UI đi kèm: phân phối dựng sẵn. Mã nguồn tại [AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue) (giấy phép riêng)
 - Thương hiệu: [`../TRADEMARKS.md`](../TRADEMARKS.md)
 
 ## Tuyên bố miễn trừ
 
-QuantDinger dành cho nghiên cứu, giáo dục và giao dịch tuân thủ **hợp pháp**. **Không phải tư vấn đầu tư.** Bạn tự chịu trách nhiệm khi sử dụng.
+Axi Quant dành cho nghiên cứu, giáo dục và giao dịch tuân thủ **hợp pháp**. **Không phải tư vấn đầu tư.** Bạn tự chịu trách nhiệm khi sử dụng.
 
 ## Cộng đồng
 
-- [Telegram](https://t.me/quantdinger) · [Discord](https://discord.com/invite/tyx5B6TChr) · [Issues](https://github.com/brokermr810/QuantDinger/issues)
-- Email: [support@quantdinger.com](mailto:support@quantdinger.com)
+- [Telegram](https://t.me/axiquant) · [Discord](https://discord.com/invite/tyx5B6TChr) · [Issues](https://github.com/brokermr810/Axi Quant/issues)
+- Email: [support@axiquant.com](mailto:support@axiquant.com)
 
 ## Xu hướng Star
 
-[![Star History Chart](https://api.star-history.com/svg?repos=brokermr810/QuantDinger&type=Date)](https://star-history.com/#brokermr810/QuantDinger&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=brokermr810/Axi Quant&type=Date)](https://star-history.com/#brokermr810/Axi Quant&Date)
 
 ## Lời cảm ơn
 

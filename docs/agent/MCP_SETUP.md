@@ -1,13 +1,13 @@
-# MCP Setup — connect Cursor / Claude Code / Codex to QuantDinger
+# MCP Setup — connect Cursor / Claude Code / Codex to Axi Quant
 
 This is the detailed setup guide for wiring an MCP-capable AI client (Cursor,
-Claude Code, Codex desktop, OpenClaw, NanoBot, …) to a QuantDinger backend.
+Claude Code, Codex desktop, OpenClaw, NanoBot, …) to a Axi Quant backend.
 The root [`README`](../../README.md) gives the 30-second pitch; everything
 below is the actual recipe.
 
-The QuantDinger backend exposes an **Agent Gateway** at `/api/agent/v1`, and a
+The Axi Quant backend exposes an **Agent Gateway** at `/api/agent/v1`, and a
 small MCP server (published on PyPI as
-[`quantdinger-mcp`](https://pypi.org/project/quantdinger-mcp/)) wraps that
+[`axiquant-mcp`](https://pypi.org/project/axiquant-mcp/)) wraps that
 gateway as Model Context Protocol tools. After one human-issued token, your AI
 client can read markets, manage strategies, run backtests, and (paper-only by
 default) place trades — without ever seeing your exchange keys or your admin
@@ -23,16 +23,16 @@ JWT.
 ## Step 1 — Pick a backend, then issue an agent token
 
 The MCP client config in Step 2 is **identical** for both backends — only the
-value of `QUANTDINGER_BASE_URL` changes.
+value of `AXIQUANT_BASE_URL` changes.
 
-### Path A · Hosted ([ai.quantdinger.com](https://ai.quantdinger.com)) — 30 seconds
+### Path A · Hosted ([ai.axiquant.com](https://ai.axiquant.com)) — 30 seconds
 
-Best for: trying QuantDinger from Cursor / Claude Code without installing
+Best for: trying Axi Quant from Cursor / Claude Code without installing
 anything; demos; research notebooks against shared datasets.
 
-1. Sign up at [ai.quantdinger.com](https://ai.quantdinger.com).
+1. Sign up at [ai.axiquant.com](https://ai.axiquant.com).
 2. Open **Sidebar → Agent Tokens** → **Issue Token**.
-3. `QUANTDINGER_BASE_URL=https://ai.quantdinger.com`.
+3. `AXIQUANT_BASE_URL=https://ai.axiquant.com`.
 
 The hosted instance is locked to `paper_only=true` and the **T** (Trading)
 scope is rejected at issuance — agents can read markets, manage strategies in
@@ -46,7 +46,7 @@ execution.
 
 1. Bring up the stack per the [root README's "Try in 2 minutes"](../../README.md#try-in-2-minutes).
 2. Log in as admin, open **Sidebar → Agent Tokens** (or `http://localhost:8888/#/agent-tokens`).
-3. `QUANTDINGER_BASE_URL=http://localhost:8888` (or your LAN URL).
+3. `AXIQUANT_BASE_URL=http://localhost:8888` (or your LAN URL).
 
 You decide scopes (incl. **T**), market/instrument allowlists, rate limits,
 and whether `AGENT_LIVE_TRADING_ENABLED=true` is ever flipped.
@@ -72,19 +72,19 @@ everywhere:
 ### A. Local stdio (Cursor, Claude Code, Codex desktop, etc.)
 
 The server is published on PyPI as
-[`quantdinger-mcp`](https://pypi.org/project/quantdinger-mcp/). Drop this into
+[`axiquant-mcp`](https://pypi.org/project/axiquant-mcp/). Drop this into
 `.cursor/mcp.json`, `~/.config/claude/claude_desktop_config.json`, or your
 client's equivalent (template: [`cursor-mcp.example.json`](cursor-mcp.example.json)):
 
 ```json
 {
   "mcpServers": {
-    "quantdinger": {
+    "axiquant": {
       "command": "uvx",
-      "args": ["quantdinger-mcp"],
+      "args": ["axiquant-mcp"],
       "env": {
-        "QUANTDINGER_BASE_URL":    "http://localhost:8888",
-        "QUANTDINGER_AGENT_TOKEN": "qd_agent_xxxxxxxx"
+        "AXIQUANT_BASE_URL":    "http://localhost:8888",
+        "AXIQUANT_AGENT_TOKEN": "qd_agent_xxxxxxxx"
       }
     }
   }
@@ -96,17 +96,17 @@ downloads + caches the package on first run; no virtualenv setup. If you
 prefer pip:
 
 ```bash
-pip install quantdinger-mcp
-# then use {"command": "quantdinger-mcp", "args": []}
+pip install axiquant-mcp
+# then use {"command": "axiquant-mcp", "args": []}
 ```
 
 For Claude Code's CLI helper:
 
 ```bash
-claude mcp add quantdinger \
-  --env QUANTDINGER_BASE_URL=http://localhost:8888 \
-  --env QUANTDINGER_AGENT_TOKEN=qd_agent_xxxxxxxx \
-  -- uvx quantdinger-mcp
+claude mcp add axiquant \
+  --env AXIQUANT_BASE_URL=http://localhost:8888 \
+  --env AXIQUANT_AGENT_TOKEN=qd_agent_xxxxxxxx \
+  -- uvx axiquant-mcp
 ```
 
 ### B. Remote HTTP (cloud agents, browser IDEs, anything that can't spawn subprocesses)
@@ -114,16 +114,16 @@ claude mcp add quantdinger \
 Run the MCP server as a long-lived service, then point clients at the URL:
 
 ```bash
-QUANTDINGER_BASE_URL=https://your-host \
-QUANTDINGER_AGENT_TOKEN=qd_agent_xxxxxxxx \
-QUANTDINGER_MCP_TRANSPORT=streamable-http \
-QUANTDINGER_MCP_HOST=0.0.0.0 \
-QUANTDINGER_MCP_PORT=7800 \
-quantdinger-mcp
+AXIQUANT_BASE_URL=https://your-host \
+AXIQUANT_AGENT_TOKEN=qd_agent_xxxxxxxx \
+AXIQUANT_MCP_TRANSPORT=streamable-http \
+AXIQUANT_MCP_HOST=0.0.0.0 \
+AXIQUANT_MCP_PORT=7800 \
+axiquant-mcp
 # clients connect to http://your-host:7800
 ```
 
-Use `QUANTDINGER_MCP_TRANSPORT=sse` instead for clients that only speak the
+Use `AXIQUANT_MCP_TRANSPORT=sse` instead for clients that only speak the
 older SSE transport. Put a reverse proxy in front for TLS and IP allowlisting.
 
 ---
@@ -146,11 +146,11 @@ duration.
 
 ---
 
-## Using QuantDinger as a *coding* agent context
+## Using Axi Quant as a *coding* agent context
 
 If you're editing this repo with Cursor / Claude Code / Codex, the repo also
 ships a Cursor Skill at
-[`.cursor/skills/quantdinger-agent-workflow/SKILL.md`](../../.cursor/skills/quantdinger-agent-workflow/SKILL.md)
+[`.cursor/skills/axiquant-agent-workflow/SKILL.md`](../../.cursor/skills/axiquant-agent-workflow/SKILL.md)
 that explains the Agent Gateway internals, red lines (no real keys, paper-only
 by default), and where to verify changes. Read
 [`AGENT_ENVIRONMENT_DESIGN.md`](AGENT_ENVIRONMENT_DESIGN.md) for the full
@@ -167,4 +167,4 @@ layered-contracts model.
 - [OpenAPI 3.0 spec](agent-openapi.json) — machine-readable contract for
   `/api/agent/v1`.
 - [MCP server README](../../mcp_server/README.md) — installation, env vars,
-  and developer notes for the `quantdinger-mcp` package itself.
+  and developer notes for the `axiquant-mcp` package itself.

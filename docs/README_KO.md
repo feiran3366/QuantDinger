@@ -1,9 +1,9 @@
 <div align="center">
-  <a href="https://github.com/brokermr810/QuantDinger">
-    <img src="screenshots/logo.jpg" alt="QuantDinger Logo" width="220" height="220">
+  <a href="https://github.com/brokermr810/Axi Quant">
+    <img src="screenshots/logo.jpg" alt="Axi Quant Logo" width="220" height="220">
   </a>
 
-  <h1>QuantDinger</h1>
+  <h1>Axi Quant</h1>
   <h3>프라이빗 AI 퀀트 운영체제</h3>
   <p><strong>차트 연구, AI 시장 분석, Python 인디케이터·전략, 백테스트, 라이브 실행을 자체 서버와 자체 API 키로 한 스택에서 운영합니다.</strong></p>
   <p><em>셀프호스트 퀀트 플랫폼: 아이디어와 AI 보조 코딩부터 페이퍼 워크플로, 거래소 연동 라이브까지. 선택적 멀티유저·과금 프리미티브.</em></p>
@@ -25,22 +25,22 @@
       <a href="README_AR.md"><strong>العربية</strong></a>
     </p>
     <p style="margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid #eaeef2; line-height: 2;">
-      <a href="https://ai.quantdinger.com"><strong>SaaS</strong></a>
+      <a href="https://ai.axiquant.com"><strong>SaaS</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
       <a href="https://www.youtube.com/watch?v=tNAZ9uMiUUw"><strong>데모 영상</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
-      <a href="https://www.quantdinger.com"><strong>공식 사이트</strong></a>
+      <a href="https://www.axiquant.com"><strong>공식 사이트</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
       <a href="https://aws.amazon.com/marketplace/pp/prodview-naanrb7d2mbc6"><strong>AWS Marketplace</strong></a>
     </p>
     <p style="margin: 0; line-height: 2;">
-      <a href="https://t.me/quantdinger"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+      <a href="https://t.me/axiquant"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
       &nbsp;
       <a href="https://discord.com/invite/tyx5B6TChr"><img src="https://img.shields.io/badge/Discord-Server-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
       &nbsp;
-      <a href="https://youtube.com/@quantdinger"><img src="https://img.shields.io/badge/YouTube-%40quantdinger-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a>
+      <a href="https://youtube.com/@axiquant"><img src="https://img.shields.io/badge/YouTube-%40axiquant-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a>
       &nbsp;
-      <a href="https://x.com/QuantDinger_EN"><img src="https://img.shields.io/badge/X-%40QuantDinger_EN-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
+      <a href="https://x.com/Axi Quant_EN"><img src="https://img.shields.io/badge/X-%40Axi Quant_EN-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
     </p>
   </div>
 
@@ -49,7 +49,7 @@
     <img src="https://img.shields.io/badge/Version-3.0.9-orange?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Docker%203.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
     <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
-    <img src="https://img.shields.io/github/stars/brokermr810/QuantDinger?style=flat-square&logo=github" alt="Stars">
+    <img src="https://img.shields.io/github/stars/brokermr810/Axi Quant?style=flat-square&logo=github" alt="Stars">
   </p>
 </div>
 
@@ -61,10 +61,10 @@
 
 ---
 
-> QuantDinger는 **셀프호스트·로컬 우선** 퀀트 플랫폼입니다. **AI 보조 리서치**, **Python 네이티브 전략**, **백테스트**, **라이브 거래**(암호화폐, IBKR 미국 주식, MT5 FX, Alpaca 미국 주식 / ETF / 암호화폐)를 **하나의 제품**으로 묶습니다.
+> Axi Quant는 **셀프호스트·로컬 우선** 퀀트 플랫폼입니다. **AI 보조 리서치**, **Python 네이티브 전략**, **백테스트**, **라이브 거래**(암호화폐, IBKR 미국 주식, MT5 FX, Alpaca 미국 주식 / ETF / 암호화폐)를 **하나의 제품**으로 묶습니다.
 
 <div align="center">
-  <img src="screenshots/architecture.png" alt="QuantDinger 아키텍처" width="960">
+  <img src="screenshots/architecture.png" alt="Axi Quant 아키텍처" width="960">
   <p><sub><em>데이터 소스에서 인디케이터·시그널·전략·백테스트·AI 분석으로 이어지는 폐쇄 루프.</em></sub></p>
 </div>
 
@@ -75,7 +75,7 @@
 ### macOS / Linux
 
 ```bash
-git clone https://github.com/brokermr810/QuantDinger.git && cd QuantDinger && cp backend_api_python/env.example backend_api_python/.env && chmod +x scripts/generate-secret-key.sh && ./scripts/generate-secret-key.sh && docker-compose up -d --build
+git clone https://github.com/brokermr810/Axi Quant.git && cd Axi Quant && cp backend_api_python/env.example backend_api_python/.env && chmod +x scripts/generate-secret-key.sh && ./scripts/generate-secret-key.sh && docker-compose up -d --build
 ```
 
 `docker-compose`가 없으면 `docker compose`를 사용하세요.
@@ -85,8 +85,8 @@ git clone https://github.com/brokermr810/QuantDinger.git && cd QuantDinger && cp
 **Docker Desktop**을 켠 뒤 PowerShell에서:
 
 ```powershell
-git clone https://github.com/brokermr810/QuantDinger.git
-Set-Location QuantDinger
+git clone https://github.com/brokermr810/Axi Quant.git
+Set-Location Axi Quant
 Copy-Item backend_api_python\env.example -Destination backend_api_python\.env
 $key = & python -c "import secrets; print(secrets.token_hex(32))" 2>$null
 if (-not $key) { $key = & py -c "import secrets; print(secrets.token_hex(32))" 2>$null }
@@ -101,15 +101,15 @@ Git for Windows Bash에서는 위 macOS/Linux 한 줄 명령을 그대로 사용
 
 ---
 
-브라우저에서 **`http://localhost:8888`** → **`quantdinger` / `123456`** 로그인 후 **관리자 비밀번호를 즉시 변경**하세요. 자세한 내용은 [설치 및 첫 실행](#설치-및-첫-실행)을 참고하세요.
+브라우저에서 **`http://localhost:8888`** → **`axiquant` / `123456`** 로그인 후 **관리자 비밀번호를 즉시 변경**하세요. 자세한 내용은 [설치 및 첫 실행](#설치-및-첫-실행)을 참고하세요.
 
 ## 관련 저장소
 
 | 저장소 | 내용 |
 |--------|------|
-| **[QuantDinger](https://github.com/brokermr810/QuantDinger)** (본 저장소) | 백엔드, Compose, 문서, 프리빌드 Web |
-| **[QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue)** | **Web 프론트 소스**(Vue) — `v*` 태그가 `ghcr.io/brokermr810/quantdinger-frontend`를 자동 발행 |
-| **[QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile)** | **모바일 클라이언트**(오픈소스) |
+| **[Axi Quant](https://github.com/brokermr810/Axi Quant)** (본 저장소) | 백엔드, Compose, 문서, 프리빌드 Web |
+| **[AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue)** | **Web 프론트 소스**(Vue) — `v*` 태그가 `ghcr.io/brokermr810/axiquant-frontend`를 자동 발행 |
+| **[Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile)** | **모바일 클라이언트**(오픈소스) |
 
 <h2 id="mcp--agent-게이트웨이">MCP / Agent 게이트웨이</h2>
 
@@ -117,7 +117,7 @@ Git for Windows Bash에서는 위 macOS/Linux 한 줄 명령을 그대로 사용
 
 - **연결 가이드:** [**MCP_SETUP.md**](agent/MCP_SETUP.md) — 호스팅 / 자체 호스팅, 로컬 stdio, 원격 HTTP, Claude Code CLI를 모두 한 페이지에 정리.
 - [AGENT_QUICKSTART.md](agent/AGENT_QUICKSTART.md) · [AI_INTEGRATION_DESIGN.md](agent/AI_INTEGRATION_DESIGN.md) · [agent-openapi.json](agent/agent-openapi.json)
-- MCP 서버: [`../mcp_server/README.md`](../mcp_server/README.md) · PyPI [`quantdinger-mcp`](https://pypi.org/project/quantdinger-mcp/)
+- MCP 서버: [`../mcp_server/README.md`](../mcp_server/README.md) · PyPI [`axiquant-mcp`](https://pypi.org/project/axiquant-mcp/)
 
 **보안:** 모든 Agent 호출은 감사 로그에 기록됩니다. 거래(T) 토큰은 기본 **페이퍼만**; 라이브는 서버 `AGENT_LIVE_TRADING_ENABLED=true`와 토큰 `paper_only=false`가 모두 필요합니다.
 
@@ -203,12 +203,12 @@ flowchart LR
 3. `docker-compose up -d --build`
    - **대안 (저장소 불필요)**: backend + frontend 모두 GHCR의 프리빌드 멀티 아키텍처(amd64/arm64) 이미지를 직접 풀:
      ```bash
-     curl -O https://raw.githubusercontent.com/brokermr810/QuantDinger/main/docker-compose.ghcr.yml
-     curl -o backend.env https://raw.githubusercontent.com/brokermr810/QuantDinger/main/backend_api_python/env.example
+     curl -O https://raw.githubusercontent.com/brokermr810/Axi Quant/main/docker-compose.ghcr.yml
+     curl -o backend.env https://raw.githubusercontent.com/brokermr810/Axi Quant/main/backend_api_python/env.example
      docker compose -f docker-compose.ghcr.yml up -d
      ```
-     기본 이미지: `ghcr.io/brokermr810/quantdinger-{backend,frontend}:latest`. 양쪽을 동시에 고정하려면 로컬 `.env`에 `IMAGE_TAG=v3.0.9`, 한쪽만 고정하려면 `BACKEND_TAG` / `FRONTEND_TAG`.
-   - **프론트엔드 로컬 개발**: `QuantDinger-Vue`를 `./QuantDinger-Vue/`(gitignore)에 클론 후 `docker compose up -d --build`. 자세한 내용은 [영어 README](../README.md#alternative-build-the-frontend-from-vue-source) 참고.
+     기본 이미지: `ghcr.io/brokermr810/axiquant-{backend,frontend}:latest`. 양쪽을 동시에 고정하려면 로컬 `.env`에 `IMAGE_TAG=v3.0.9`, 한쪽만 고정하려면 `BACKEND_TAG` / `FRONTEND_TAG`.
+   - **프론트엔드 로컬 개발**: `AxiQuant-Vue`를 `./AxiQuant-Vue/`(gitignore)에 클론 후 `docker compose up -d --build`. 자세한 내용은 [영어 README](../README.md#alternative-build-the-frontend-from-vue-source) 참고.
 4. **Web:** `http://localhost:8888` · **API 헬스:** `http://localhost:5000/api/health`
 5. 프로덕션 전 기본 관리자 비밀번호 변경. `backend_api_python/.env`의 **`FRONTEND_URL`**을 실제 URL에 맞추세요.
 
@@ -234,36 +234,36 @@ AI 기능은 `env.example`의 **AI / LLM** 섹션을 `.env`에 반영한 뒤 bac
 
 **Python으로 전략을 쓸 수 있나요?** 네. `IndicatorStrategy`와 `ScriptStrategy`를 지원합니다.
 
-**상업적 이용?** 백엔드는 **Apache 2.0**. [QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue) 프론트는 별도 소스 가용 라이선스—상업 이용 전 조항을 확인하세요. 모바일은 [QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile) 라이선스를 따릅니다.
+**상업적 이용?** 백엔드는 **Apache 2.0**. [AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue) 프론트는 별도 소스 가용 라이선스—상업 이용 전 조항을 확인하세요. 모바일은 [Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile) 라이선스를 따릅니다.
 
-**모바일은?** [QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile)을 참고하세요.
+**모바일은?** [Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile)을 참고하세요.
 
 ## 거래소 추천 링크(참고)
 
 | 거래소 | 링크 |
 |--------|------|
-| Binance | [가입](https://www.bsmkweb.cc/register?ref=QUANTDINGER) |
-| OKX | [가입](https://www.xqmnobxky.com/join/QUANTDINGER) |
+| Binance | [가입](https://www.bsmkweb.cc/register?ref=AXIQUANT) |
+| OKX | [가입](https://www.xqmnobxky.com/join/AXIQUANT) |
 | Bybit | [가입](https://partner.bybit.com/b/DINGER) |
 
 ## 라이선스
 
 - 백엔드: **Apache License 2.0** ([`../LICENSE`](../LICENSE))
-- 동봉 Web UI: 프리빌드 배포. 소스는 [QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue)(별도 라이선스)
+- 동봉 Web UI: 프리빌드 배포. 소스는 [AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue)(별도 라이선스)
 - 상표: [`../TRADEMARKS.md`](../TRADEMARKS.md)
 
 ## 면책
 
-QuantDinger는 합법적인 연구·교육·규정 준수 거래용입니다. **투자 조언이 아닙니다.** 이용은 본인 책임입니다.
+Axi Quant는 합법적인 연구·교육·규정 준수 거래용입니다. **투자 조언이 아닙니다.** 이용은 본인 책임입니다.
 
 ## 커뮤니티
 
-- [Telegram](https://t.me/quantdinger) · [Discord](https://discord.com/invite/tyx5B6TChr) · [Issues](https://github.com/brokermr810/QuantDinger/issues)
-- Email: [support@quantdinger.com](mailto:support@quantdinger.com)
+- [Telegram](https://t.me/axiquant) · [Discord](https://discord.com/invite/tyx5B6TChr) · [Issues](https://github.com/brokermr810/Axi Quant/issues)
+- Email: [support@axiquant.com](mailto:support@axiquant.com)
 
 ## Star 히스토리
 
-[![Star History Chart](https://api.star-history.com/svg?repos=brokermr810/QuantDinger&type=Date)](https://star-history.com/#brokermr810/QuantDinger&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=brokermr810/Axi Quant&type=Date)](https://star-history.com/#brokermr810/Axi Quant&Date)
 
 ## 감사의 말
 

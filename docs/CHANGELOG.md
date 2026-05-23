@@ -1,4 +1,4 @@
-# QuantDinger Changelog
+# Axi Quant Changelog
 
 This document records version updates, new features, bug fixes, and database migration instructions.
 
@@ -136,8 +136,8 @@ DROP TABLE IF EXISTS qd_polymarket_markets CASCADE;
 | `backend_api_python/migrations/init.sql` | `qd_usdt_orders` 新列 + 偏序唯一索引 + 自愈 migration |
 | `backend_api_python/env.example` | 新 env 变量（4 链地址 / 浏览器 Key / 尾数精度） |
 | `backend_api_python/app/routes/billing.py` | 新增 `/usdt/chains`，`/usdt/create` 接收 `chain` 参数 |
-| `QuantDinger-Vue-src/src/views/billing/index.vue` | 选链 modal + URI 二维码 + 尾数高亮 |
-| `QuantDinger-Vue-src/src/api/billing.js` | `listUsdtChains()` / `createUsdtOrder(plan, chain)` |
+| `AxiQuant-Vue-src/src/views/billing/index.vue` | 选链 modal + URI 二维码 + 尾数高亮 |
+| `AxiQuant-Vue-src/src/api/billing.js` | `listUsdtChains()` / `createUsdtOrder(plan, chain)` |
 | `backend_api_python/tests/test_usdt_payment_chains.py` | 15 个新单测 |
 
 ---
@@ -149,7 +149,7 @@ DROP TABLE IF EXISTS qd_polymarket_markets CASCADE;
 ### 🚀 New Features
 
 #### Alpaca Markets 适配器（美股 / ETF / 加密货币 · paper + live）
-作为第三种「传统经纪商」并入 QuantDinger，与 IBKR / MT5 平级（来源 [PR #101](https://github.com/brokermr810/QuantDinger/pull/101)）：
+作为第三种「传统经纪商」并入 Axi Quant，与 IBKR / MT5 平级（来源 [PR #101](https://github.com/brokermr810/Axi Quant/pull/101)）：
 - **覆盖**：US 股票、ETF、加密货币现货；纸面 (`paper-api.alpaca.markets`) 和真实 (`api.alpaca.markets`) 账户均可
 - **adapter**：`backend_api_python/app/services/alpaca_trading/`（client / symbols / 错误规范化 / OHLCV）
 - **路由**：`/api/alpaca/connect|status|account|positions|orders|symbols`
@@ -179,7 +179,7 @@ DROP TABLE IF EXISTS qd_polymarket_markets CASCADE;
 - 后端 `ExperimentRunnerService._build_best_output` 暴露 `oosSummary` / `oosScore` / `oosDegradation` / `oosOverfit` 给前端
 
 #### Crypto 行情时间框架后端 resample
-当交易所原生不提供某个时间框架（如 OKX 没有 30m）时，后端自动取更细粒度的 OHLCV 数据并按交易所对齐 resample。前端无需关心，13 个新单测覆盖（来源 [PR #104](https://github.com/brokermr810/QuantDinger/pull/104)）。
+当交易所原生不提供某个时间框架（如 OKX 没有 30m）时，后端自动取更细粒度的 OHLCV 数据并按交易所对齐 resample。前端无需关心，13 个新单测覆盖（来源 [PR #104](https://github.com/brokermr810/Axi Quant/pull/104)）。
 
 ### 🛠️ 工程改进
 
@@ -193,7 +193,7 @@ DROP TABLE IF EXISTS qd_polymarket_markets CASCADE;
 `backend_api_python/app/utils/broker_session.py` 提供按 `(user_id, broker_name)` 缓存的 client 注册表，加 `threading.Lock` 保护。把原本 IBKR / Alpaca 共用全局 `_client` 改为按用户隔离，避免「一个用户重连把所有用户踢下线」。
 
 #### OAuth `FRONTEND_URL` 支持多前端
-`backend_api_python/app/services/oauth_service.py` 现在把 `FRONTEND_URL` 解析为逗号分隔列表：第一个作为默认登录后重定向 origin，全部作为 OAuth 重定向白名单。便于一套后端同时给 `ai.quantdinger.com` + `m.quantdinger.com` 两个域提供服务。
+`backend_api_python/app/services/oauth_service.py` 现在把 `FRONTEND_URL` 解析为逗号分隔列表：第一个作为默认登录后重定向 origin，全部作为 OAuth 重定向白名单。便于一套后端同时给 `ai.axiquant.com` + `m.axiquant.com` 两个域提供服务。
 
 #### 默认指标精简 + SuperTrend 示例国际化
 新用户注册原本默认塞 4 个内置指标，现简化为 **1 个高质量 SuperTrend 示例**：全英文注释 + `@param` 范围标注 + Wilder ATR 平滑、路径依赖 SuperTrend 计算的标准实现，开箱即跑且展示推荐的多参数策略写法。
@@ -227,7 +227,7 @@ ESLint 对所有触及的 `.vue` / `.js` 文件全绿。
 
 - **零破坏性升级**：所有 backend 路由、env 变量、数据库表 schema 全部向后兼容
 - **数据库**：首次启动会自动 apply `migrations/init.sql`；如果你的 PG 用户不是表 owner，启动日志里会出 banner 指引你跑一次 `ALTER TABLE ... OWNER TO <user>;` 一键修好
-- **前端**：需要 build `QuantDinger-Vue-src` 并替换 `frontend/dist`（仓库内 `frontend/dist` 已经包含本次构建产物）
+- **前端**：需要 build `AxiQuant-Vue-src` 并替换 `frontend/dist`（仓库内 `frontend/dist` 已经包含本次构建产物）
 - **Alpaca**：需要在生产 `requirements.txt` 加 `alpaca-py>=0.30.0`，或本地 `pip install alpaca-py`（已在 `backend_api_python/requirements.txt` 中加好）
 
 ### 🗂️ 文件改动概览
@@ -240,7 +240,7 @@ ESLint 对所有触及的 `.vue` / `.js` 文件全绿。
 
 ## V3.1.0 (2026-05-02) — AI Agent Gateway / MCP HTTP / SSE 进度流 / Admin UI
 
-把 QuantDinger 从「只服务人类用户的 Web 产品」扩展成「同时面向人类和 AI Agent 的两栈产品」。给 OpenClaw / NanoBot / Claude Code / Cursor / Codex 这类 Agent 运行时配齐了：受控的 HTTP 网关、按 Scope 的细粒度授权、异步任务 + 实时进度、MCP 接入、Admin 后台运维面板，以及一份机器可读的契约（OpenAPI 3.0）。**所有 Agent 入口默认拒绝实盘交易**——T 类（Trading）即便给到 Agent，也走纸面订单簿，需要管理员显式开启服务器级开关后才可能走真实交易所。
+把 Axi Quant 从「只服务人类用户的 Web 产品」扩展成「同时面向人类和 AI Agent 的两栈产品」。给 OpenClaw / NanoBot / Claude Code / Cursor / Codex 这类 Agent 运行时配齐了：受控的 HTTP 网关、按 Scope 的细粒度授权、异步任务 + 实时进度、MCP 接入、Admin 后台运维面板，以及一份机器可读的契约（OpenAPI 3.0）。**所有 Agent 入口默认拒绝实盘交易**——T 类（Trading）即便给到 Agent，也走纸面订单簿，需要管理员显式开启服务器级开关后才可能走真实交易所。
 
 ### 🚀 New Features
 
@@ -273,14 +273,14 @@ ESLint 对所有触及的 `.vue` / `.js` 文件全绿。
 - 任务已结束时直接给 `snapshot + result` 后关闭，客户端无需写两套逻辑。
 - Runner 接入约定：`runner(payload, on_progress)` 第二参数自动被探测到，事件同时投递给 SSE 订阅者并写入 `qd_agent_jobs.progress` JSONB（断线重连可读取最新快照）。
 
-#### MCP Server（`mcp_server/` —— 已发布到 PyPI: [`quantdinger-mcp`](https://pypi.org/project/quantdinger-mcp/)）
+#### MCP Server（`mcp_server/` —— 已发布到 PyPI: [`axiquant-mcp`](https://pypi.org/project/axiquant-mcp/)）
 独立 Python 包，把 Agent Gateway 的 R / B 子集包成 Model Context Protocol 工具：
-- 一行装好（任意机器，不用 clone 仓库）：`uvx quantdinger-mcp` / `pipx install quantdinger-mcp` / `pip install quantdinger-mcp`。
-- 三种 transport，由环境变量 `QUANTDINGER_MCP_TRANSPORT` 选：
+- 一行装好（任意机器，不用 clone 仓库）：`uvx axiquant-mcp` / `pipx install axiquant-mcp` / `pip install axiquant-mcp`。
+- 三种 transport，由环境变量 `AXIQUANT_MCP_TRANSPORT` 选：
   - `stdio`（默认）—— 桌面 IDE（Cursor / Claude Code）以子进程启动
   - `sse` —— 仅支持 SSE 的客户端
   - `streamable-http` —— 新版 MCP HTTP 协议，云端 Agent / 远程 IDE 直连
-- HTTP 模式额外读 `QUANTDINGER_MCP_HOST` / `QUANTDINGER_MCP_PORT`。
+- HTTP 模式额外读 `AXIQUANT_MCP_HOST` / `AXIQUANT_MCP_PORT`。
 - 永远只接 Agent token，**绝不要写人类 JWT 或交易所 Key**。
 
 #### 前端 Admin UI：Agent Tokens 面板（仅 admin）
@@ -298,10 +298,10 @@ README 顶部插入了一张端到端架构图（`docs/screenshots/architecture.
 ### 🛠️ Tooling / Docs
 
 - `docs/agent/AGENT_ENVIRONMENT_DESIGN.md` —— 三层契约（Documentation → Command → Machine Interface）总览，约束 Cursor / Claude Code / Codex 这类**写代码**的 Agent。
-- `docs/agent/AI_INTEGRATION_DESIGN.md` —— 把 QuantDinger 当**产品**消费的 Agent 设计文档（personas、capability classes、安全、Roadmap、实施进度表）。当前进到 v0.3。
+- `docs/agent/AI_INTEGRATION_DESIGN.md` —— 把 Axi Quant 当**产品**消费的 Agent 设计文档（personas、capability classes、安全、Roadmap、实施进度表）。当前进到 v0.3。
 - `docs/agent/AGENT_QUICKSTART.md` —— 操作手册：从签 token、`/whoami`、读行情、跑回测、SSE 监听到 MCP 接入的逐步 `curl` 例子。
 - `docs/agent/agent-openapi.json` —— OpenAPI 3.0 契约，含所有 `/api/agent/v1/...` 路径 + `x-scope-class` 自定义扩展。
-- `.cursor/skills/quantdinger-agent-workflow/SKILL.md` —— 给 Cursor / Claude Code 用的 Skill，告诉 Agent 在本仓库改代码时的红线、入口、验证方式。
+- `.cursor/skills/axiquant-agent-workflow/SKILL.md` —— 给 Cursor / Claude Code 用的 Skill，告诉 Agent 在本仓库改代码时的红线、入口、验证方式。
 - `mcp_server/README.md` —— MCP 三种 transport 的部署示例。
 
 ### ⚙️ Configuration
@@ -312,9 +312,9 @@ README 顶部插入了一张端到端架构图（`docs/screenshots/architecture.
 |---|---|---|
 | `AGENT_JOBS_MAX_WORKERS` | `4` | Agent 异步任务线程池大小 |
 | `AGENT_LIVE_TRADING_ENABLED` | `false` | **服务器级实盘开关**。即使某个 token `paper_only=false`，没开这个开关也只走纸面 |
-| `QUANTDINGER_MCP_TRANSPORT` | `stdio` | MCP 客户端连接方式 (`stdio` / `sse` / `streamable-http`) |
-| `QUANTDINGER_MCP_HOST` | `127.0.0.1` | MCP HTTP 模式 bind host |
-| `QUANTDINGER_MCP_PORT` | `8000` | MCP HTTP 模式 bind port |
+| `AXIQUANT_MCP_TRANSPORT` | `stdio` | MCP 客户端连接方式 (`stdio` / `sse` / `streamable-http`) |
+| `AXIQUANT_MCP_HOST` | `127.0.0.1` | MCP HTTP 模式 bind host |
+| `AXIQUANT_MCP_PORT` | `8000` | MCP HTTP 模式 bind port |
 
 ### ✅ Tests
 
@@ -330,7 +330,7 @@ README 顶部插入了一张端到端架构图（`docs/screenshots/architecture.
 
 ```sql
 -- ============================================================
--- QuantDinger V3.1.0 Database Migration
+-- Axi Quant V3.1.0 Database Migration
 -- Agent Gateway: tokens / async jobs / audit / paper orders
 -- ============================================================
 
@@ -425,21 +425,21 @@ CREATE TABLE IF NOT EXISTS qd_agent_paper_orders (
 CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_user  ON qd_agent_paper_orders(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_token ON qd_agent_paper_orders(agent_token_id);
 
-DO $$ BEGIN RAISE NOTICE '✅ QuantDinger V3.1.0 agent gateway schema migration completed!'; END $$;
+DO $$ BEGIN RAISE NOTICE '✅ Axi Quant V3.1.0 agent gateway schema migration completed!'; END $$;
 ```
 
 **Docker 一行示例：**
 
 ```bash
-docker compose exec -T postgres psql -U quantdinger -d quantdinger \
+docker compose exec -T postgres psql -U axiquant -d axiquant \
   -f /app/migrations/init.sql   # 全 idempotent，可重复执行
 ```
 
 或者把上面的 SQL 单独存盘后：
 
 ```bash
-docker cp /path/to/v3.1.0_agent_gateway.sql quantdinger-db:/tmp/migrate.sql
-docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migrate.sql
+docker cp /path/to/v3.1.0_agent_gateway.sql axiquant-db:/tmp/migrate.sql
+docker compose exec -T postgres psql -U axiquant -d axiquant -f /tmp/migrate.sql
 ```
 
 **Migration Notes：**
@@ -461,10 +461,10 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 
 **MCP server（新增包）：**
 - `mcp_server/pyproject.toml`、`mcp_server/README.md`
-- `mcp_server/src/quantdinger_mcp/{__init__.py, server.py}` — `FastMCP` + `httpx`，三种 transport via env
+- `mcp_server/src/axiquant_mcp/{__init__.py, server.py}` — `FastMCP` + `httpx`，三种 transport via env
 - `mcp_server/tests/test_transport_resolution.py`
 
-**前端（`QuantDinger-Vue-src/` + 同步打包到 `frontend/dist/`）：**
+**前端（`AxiQuant-Vue-src/` + 同步打包到 `frontend/dist/`）：**
 - `src/api/agent.js` — Agent admin API client
 - `src/views/agent-tokens/index.vue` — Tokens / Audit 双标签页面
 - `src/config/router.config.js` — 新路由 `/agent-tokens`，`permission: ['admin']`
@@ -473,7 +473,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 
 **文档：**
 - `docs/agent/AGENT_ENVIRONMENT_DESIGN.md`、`docs/agent/AI_INTEGRATION_DESIGN.md`（v0.3）、`docs/agent/AGENT_QUICKSTART.md`、`docs/agent/agent-openapi.json`、`docs/agent/README.md`
-- `.cursor/skills/quantdinger-agent-workflow/SKILL.md`
+- `.cursor/skills/axiquant-agent-workflow/SKILL.md`
 - `README.md` + `docs/README_CN.md` — 顶部插入架构图 + 文档导航补充 Agent 相关链接
 - `docs/screenshots/architecture.png` — 端到端架构图
 
@@ -486,7 +486,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 1. **第一次启动可以不跑 SQL**：Agent Gateway 第一次接到请求时会自动建表（`_ensure_schema`）。但建议升级时统一执行上面的迁移以保证索引齐全。
 2. **实盘开关默认关**：`AGENT_LIVE_TRADING_ENABLED` 不设或非 `true`，T 类 token 即便配置了 `paper_only=false` 也只走 `qd_agent_paper_orders`。这是产品级红线，请勿在文档/代码里弱化。
 3. **签发的 token 不可恢复**：库里只存 SHA-256 hash，前端 reveal 弹窗关掉就找不回了，丢了只能撤销重签。
-4. **MCP HTTP 模式生产部署**：`streamable-http` 默认 bind 到 `127.0.0.1`，对外暴露请显式设 `QUANTDINGER_MCP_HOST=0.0.0.0` 并放到 nginx / 反代后面，**只让带 Agent token 的客户端访问**。
+4. **MCP HTTP 模式生产部署**：`streamable-http` 默认 bind 到 `127.0.0.1`，对外暴露请显式设 `AXIQUANT_MCP_HOST=0.0.0.0` 并放到 nginx / 反代后面，**只让带 Agent token 的客户端访问**。
 
 ---
 
@@ -516,7 +516,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 - **`scripts/i18n-fill-ai.js`** — 增量 AI 翻译工具。支持 DeepSeek / Anthropic / OpenAI / OpenRouter 四家 provider,批量(默认 80/batch)+ 并发(默认 6)+ 本地缓存(`scripts/.i18n-cache/`)+ 自动备份(`*.js.bak`),字符串值按安全追加方式写回文件。失败批次 3 次重试 + 部分保留策略。保护占位符 `{foo}`、`<code>…</code>`、换行符 `\n`、HTML 标签、`BTC/ETH/USDT/AI/MT5` 等专有名词。
 - **`scripts/i18n-patch-specials.js`** — 一次性补齐 AI 脚本无法覆盖的特殊 key:空字符串值、嵌套对象值(`trading-assistant.brokerNames`)、中文量词单字(`dashboard.unit.trades` / `.strategies` 等在西语/泰/越留空)。
 - **`scripts/README.md`** — 工具链说明,含典型用法、API Key 配置、成本估算、质量提示。
-- **`.gitignore`** — 忽略 `scripts/.i18n-cache/` 与 `QuantDinger-Vue-src/src/locales/lang/*.bak`。
+- **`.gitignore`** — 忽略 `scripts/.i18n-cache/` 与 `AxiQuant-Vue-src/src/locales/lang/*.bak`。
 
 ### 翻译质量
 
@@ -532,7 +532,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 
 ### 📦 Files Changed
 
-- `QuantDinger-Vue-src/src/locales/lang/{ar-SA,de-DE,en-US,fr-FR,ja-JP,ko-KR,th-TH,vi-VN,zh-TW}.js`
+- `AxiQuant-Vue-src/src/locales/lang/{ar-SA,de-DE,en-US,fr-FR,ja-JP,ko-KR,th-TH,vi-VN,zh-TW}.js`
 - `scripts/i18n-diff.js`、`scripts/i18n-fill-ai.js`、`scripts/i18n-patch-specials.js`、`scripts/README.md`
 - `.gitignore`
 
@@ -565,10 +565,10 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 
 - `backend_api_python/app/services/strategy.py` — `update_strategy` 合并逻辑、`_compute_runtime_metrics`、列表/详情附带运行时指标
 - `backend_api_python/app/services/trading_executor.py` — `_script_orders_to_execution_signals` USDT→qty 换算、`_hydrate_script_ctx_from_positions` 刷新 balance/equity
-- `QuantDinger-Vue-src/src/views/trading-bot/components/BotCreateWizard.vue` — 马丁/趋势强制市价
-- `QuantDinger-Vue-src/src/views/trading-bot/components/botScriptTemplates.js` — 网格双路预算、DCA 时间制间隔与外部平仓重置
-- `QuantDinger-Vue-src/src/views/trading-bot/components/configs/GridConfig.vue`、`DCAConfig.vue` — 参数校验
-- `QuantDinger-Vue-src/src/locales/lang/*.js` — 4 条新校验文案 × 10 语言
+- `AxiQuant-Vue-src/src/views/trading-bot/components/BotCreateWizard.vue` — 马丁/趋势强制市价
+- `AxiQuant-Vue-src/src/views/trading-bot/components/botScriptTemplates.js` — 网格双路预算、DCA 时间制间隔与外部平仓重置
+- `AxiQuant-Vue-src/src/views/trading-bot/components/configs/GridConfig.vue`、`DCAConfig.vue` — 参数校验
+- `AxiQuant-Vue-src/src/locales/lang/*.js` — 4 条新校验文案 × 10 语言
 
 ---
 
@@ -594,7 +594,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
   - 后端 `_simulate_trading_mtf` 对每笔 trade 新增 `bar_time` 字段 —— 把 exec_tf 时间戳 floor 到信号 TF，得到 trade 实际所属的**图表柱**起点时间（UTC，`'%Y-%m-%d %H:%M'`）。
   - 前端 `renderBacktestSignals` 改为**优先使用 `trade.bar_time`**（已经是图表柱对齐），并把「就近」改为 **floor-snap**（定位到包含该时间的最后一根 K 线），彻底消除 ±1 根柱的偏移。
   - 非 MTF 路径无需改动：`trade.time` 本身就等于信号 TF 柱时间，前端回退到 `trade.time` 后依旧正确对齐。
-  - 改动文件：`backend_api_python/app/services/backtest.py`、`QuantDinger-Vue-src/src/views/indicator-ide/index.vue`。
+  - 改动文件：`backend_api_python/app/services/backtest.py`、`AxiQuant-Vue-src/src/views/indicator-ide/index.vue`。
 
 ### 🗄️ Database Migration
 
@@ -625,7 +625,7 @@ WHERE  lc.user_id = p.buyer_id
 **在已有库上手动执行（Docker 一行示例）：**
 
 ```bash
-docker compose exec -T postgres psql -U quantdinger -d quantdinger <<'SQL'
+docker compose exec -T postgres psql -U axiquant -d axiquant <<'SQL'
 ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS source_indicator_id INTEGER;
 CREATE INDEX IF NOT EXISTS idx_indicator_codes_source ON qd_indicator_codes USING btree (source_indicator_id);
 UPDATE qd_indicator_codes lc
@@ -643,7 +643,7 @@ SQL
 
 ### 🎨 Frontend / i18n
 
-- `QuantDinger-Vue-src/package.json`、`src/config/defaultSettings.js`、`src/layouts/BasicLayout.vue` 版本号 `3.0.1 → 3.0.2`；`README.md` 与 `docs/README_CN.md` 版本徽章同步。
+- `AxiQuant-Vue-src/package.json`、`src/config/defaultSettings.js`、`src/layouts/BasicLayout.vue` 版本号 `3.0.1 → 3.0.2`；`README.md` 与 `docs/README_CN.md` 版本徽章同步。
 - `zh-CN / zh-TW / en-US` 新增 12 条 `community.sync*` / `community.hasUpdate` / `community.already_latest` 等 i18n key；其他语言沿用英文 fallback。
 - 重新执行 `npm run build` 并同步 `dist/` 至 `frontend/dist/`，`docker compose build frontend` 已重打镜像。
 - **补丁**：回测 Buy/Sell 标记错位修复后再次 `npm run build` + 同步 `frontend/dist/` + `docker compose build backend frontend && up -d backend frontend`，无需额外数据库变更。
@@ -684,8 +684,8 @@ ON CONFLICT (market, symbol) DO NOTHING;
 **Docker 一行示例（文件需 UTF-8）：**
 
 ```bash
-docker cp backend_api_python/migrations/<your>.sql quantdinger-db:/tmp/migrate.sql
-docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migrate.sql
+docker cp backend_api_python/migrations/<your>.sql axiquant-db:/tmp/migrate.sql
+docker compose exec -T postgres psql -U axiquant -d axiquant -f /tmp/migrate.sql
 ```
 
 ---
@@ -693,7 +693,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 ## V3.0.1 (2026-04-05) — Frontend / docs
 
 - **前端版本**：私有 Vue 仓库 `package.json`、页脚展示与 `frontend/VERSION` 统一为 **3.0.1**。
-- **文档**：根目录 `README.md` 与 `docs/README_CN.md` 补充 QuantDinger 专属交易所邀请注册链接表（与个人中心「开户」一致），版本徽章更新为 3.0.1。
+- **文档**：根目录 `README.md` 与 `docs/README_CN.md` 补充 Axi Quant 专属交易所邀请注册链接表（与个人中心「开户」一致），版本徽章更新为 3.0.1。
 - **回测中心**：暗黑主题下图标与「添加标的」等弹窗样式对齐（`a-icon`、图表标题区、Modal 挂载层）。
 
 ---
@@ -724,7 +724,7 @@ docker compose exec -T postgres psql -U quantdinger -d quantdinger -f /tmp/migra
 
 ```sql
 -- ============================================================
--- QuantDinger V2.2.4 Database Migration
+-- Axi Quant V2.2.4 Database Migration
 -- Strategy Backtest Persistence Upgrade
 -- ============================================================
 
@@ -791,7 +791,7 @@ CREATE INDEX IF NOT EXISTS idx_backtest_equity_points_run_id ON qd_backtest_equi
 
 ```sql
 -- ============================================================
--- QuantDinger V2.2.3 — qd_users.timezone（用户资料时区）
+-- Axi Quant V2.2.3 — qd_users.timezone（用户资料时区）
 -- ============================================================
 
 DO $$
@@ -849,7 +849,7 @@ ALTER TABLE qd_users ADD COLUMN IF NOT EXISTS timezone VARCHAR(64) DEFAULT '';
 
 ```sql
 -- ============================================================
--- QuantDinger V2.2.2 Database Migration
+-- Axi Quant V2.2.2 Database Migration
 -- Polymarket Prediction Markets Integration
 -- ============================================================
 
@@ -926,7 +926,7 @@ CREATE INDEX IF NOT EXISTS idx_polymarket_opp_asset ON qd_polymarket_asset_oppor
 -- Migration Complete
 DO $$
 BEGIN
-    RAISE NOTICE '✅ QuantDinger V2.2.2 database migration completed!';
+    RAISE NOTICE '✅ Axi Quant V2.2.2 database migration completed!';
 END $$;
 ```
 
@@ -1024,7 +1024,7 @@ END $$;
 
 ```sql
 -- ============================================================
--- QuantDinger V2.2.1 Database Migration
+-- Axi Quant V2.2.1 Database Migration
 -- Membership, USDT Payment, VIP Free Indicators
 -- ============================================================
 
@@ -1134,7 +1134,7 @@ CREATE INDEX IF NOT EXISTS idx_quick_trades_created ON qd_quick_trades(created_a
 -- Migration Complete
 DO $$
 BEGIN
-    RAISE NOTICE '✅ QuantDinger V2.2.1 database migration completed!';
+    RAISE NOTICE '✅ Axi Quant V2.2.1 database migration completed!';
 END $$;
 ```
 
@@ -1205,7 +1205,7 @@ See `docs/CROSS_SECTIONAL_STRATEGY_GUIDE_CN.md` or `docs/CROSS_SECTIONAL_STRATEG
 
 ```sql
 -- ============================================================
--- QuantDinger V2.1.3 Database Migration
+-- Axi Quant V2.1.3 Database Migration
 -- Cross-Sectional Strategy Support
 -- ============================================================
 
@@ -1374,7 +1374,7 @@ output = {
 
 ```sql
 -- ============================================================
--- QuantDinger V2.1.1 Database Migration
+-- Axi Quant V2.1.1 Database Migration
 -- ============================================================
 
 -- 1. AI Analysis Memory Table
@@ -1555,7 +1555,7 @@ END $$;
 -- Migration Complete
 DO $$
 BEGIN
-    RAISE NOTICE '✅ QuantDinger V2.1.1 database migration completed!';
+    RAISE NOTICE '✅ Axi Quant V2.1.1 database migration completed!';
 END $$;
 ```
 

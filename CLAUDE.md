@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-QuantDinger is a self-hosted quantitative trading platform: AI-assisted research, Python-native strategies, backtesting, and live trading (crypto via CCXT, IBKR stocks, MT5 forex, Alpaca US stocks/ETFs/crypto). Monorepo with a Flask backend, Vue 2 frontend, MCP server, and Docker Compose orchestration.
+Axi Quant is a self-hosted quantitative trading platform: AI-assisted research, Python-native strategies, backtesting, and live trading (crypto via CCXT, IBKR stocks, MT5 forex, Alpaca US stocks/ETFs/crypto). Monorepo with a Flask backend, Vue 2 frontend, MCP server, and Docker Compose orchestration.
 
 ## Commands
 
@@ -13,7 +13,7 @@ QuantDinger is a self-hosted quantitative trading platform: AI-assisted research
 ```bash
 docker compose up -d --build          # full stack: postgres, redis, backend, frontend
 docker compose up -d backend          # rebuild backend only
-docker compose build frontend         # rebuild frontend from local ./QuantDinger-Vue/
+docker compose build frontend         # rebuild frontend from local ./AxiQuant-Vue/
 docker compose logs -f backend        # tail backend logs
 ```
 
@@ -36,10 +36,10 @@ pytest tests/test_strategy_lifecycle.py -v   # single file
 pytest tests/ -k "test_health" -v     # by name pattern
 ```
 
-### Frontend (Vue 2, private source in ./QuantDinger-Vue/)
+### Frontend (Vue 2, private source in ./AxiQuant-Vue/)
 
 ```bash
-cd QuantDinger-Vue
+cd AxiQuant-Vue
 pnpm install
 pnpm serve                            # dev server with HMR
 pnpm build                            # production build
@@ -52,7 +52,7 @@ pnpm test:unit                        # Jest unit tests
 ```bash
 cd mcp_server
 pip install -e ".[dev]"
-quantdinger-mcp                       # starts the MCP stdio server
+axiquant-mcp                       # starts the MCP stdio server
 ```
 
 ### i18n tooling
@@ -87,7 +87,7 @@ node scripts/i18n-fill-ai.js --all    # AI-translate all missing keys (needs ANT
   - `portfolio_monitor.py` — background portfolio tracking
 - `utils/` — PostgreSQL helpers (raw SQL, connection pooling), auth decorators, caching, logger
 
-### Frontend structure (`QuantDinger-Vue/src/`)
+### Frontend structure (`AxiQuant-Vue/src/`)
 
 - `api/` — Axios service modules (one per backend domain)
 - `views/` — page-level components organized by feature (dashboard, indicator-ide, trading-bot, ai-analysis, portfolio, billing, etc.)
@@ -105,7 +105,7 @@ node scripts/i18n-fill-ai.js --all    # AI-translate all missing keys (needs ANT
 
 ### MCP server (`mcp_server/`)
 
-Thin MCP (Model Context Protocol) gateway that proxies AI agent requests to the backend REST API. Installed as `quantdinger-mcp` CLI entry point. Uses httpx to call the backend.
+Thin MCP (Model Context Protocol) gateway that proxies AI agent requests to the backend REST API. Installed as `axiquant-mcp` CLI entry point. Uses httpx to call the backend.
 
 ## Environment
 

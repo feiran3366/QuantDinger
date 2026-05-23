@@ -1,10 +1,10 @@
-# QuantDinger v3 Python Strategy Development Guide
+# Axi Quant v3 Python Strategy Development Guide
 
 This guide is written from a **developer** point of view. Its goal is not only to list the current contracts, but to answer the practical question:
 
 **How do I build an indicator strategy that is clear, backtestable, and ready to become a saved trading strategy?**
 
-QuantDinger currently supports two Python authoring models:
+Axi Quant currently supports two Python authoring models:
 
 - **IndicatorStrategy**: dataframe-based code for indicator research, chart rendering, and signal-style backtests.
 - **ScriptStrategy**: event-driven code for runtime execution, strategy backtests, and live trading.
@@ -461,7 +461,7 @@ What this example teaches:
 
 ### 5.1 A platform-UI-aligned example
 
-This version is closer to how developers actually use QuantDinger today:
+This version is closer to how developers actually use Axi Quant today:
 
 - tune common values through `# @param`
 - expose default stop / take-profit / entry sizing through `# @strategy`

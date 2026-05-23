@@ -4,8 +4,8 @@
 # This workflow ensures the backend codebase has no syntax errors and passes linting.
 # It does NOT run tests, start servers, or require external services.
 #
-# Note: Frontend source code and CI live in the private QuantDinger-Vue repo.
-# The published `ghcr.io/<owner>/quantdinger-frontend` image is consumed
+# Note: Frontend source code and CI live in the private AxiQuant-Vue repo.
+# The published `ghcr.io/<owner>/axiquant-frontend` image is consumed
 # directly by both docker-compose files — no frontend source or build
 # artefacts are checked in here.
 

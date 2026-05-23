@@ -1,9 +1,9 @@
 <div align="center">
-  <a href="https://github.com/brokermr810/QuantDinger">
-    <img src="screenshots/logo.jpg" alt="QuantDinger Logo" width="220" height="220">
+  <a href="https://github.com/brokermr810/Axi Quant">
+    <img src="screenshots/logo.jpg" alt="Axi Quant Logo" width="220" height="220">
   </a>
 
-  <h1>QuantDinger</h1>
+  <h1>Axi Quant</h1>
   <h3>プライベート AI クオンツ OS</h3>
   <p><strong>チャート研究、AI 市場分析、Python インジケーター／ストラテジー、バックテスト、ライブ実行を、自前サーバーと自前 API キーでまとめて運用。</strong></p>
   <p><em>セルフホスト型クオンツ基盤：アイデアと AI 支援コーディングからペーパー系ワークフロー、取引所接続のライブまで。オプションでマルチユーザーと課金プリミティブ。</em></p>
@@ -25,22 +25,22 @@
       <a href="README_AR.md"><strong>العربية</strong></a>
     </p>
     <p style="margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid #eaeef2; line-height: 2;">
-      <a href="https://ai.quantdinger.com"><strong>SaaS</strong></a>
+      <a href="https://ai.axiquant.com"><strong>SaaS</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
       <a href="https://www.youtube.com/watch?v=tNAZ9uMiUUw"><strong>デモ動画</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
-      <a href="https://www.quantdinger.com"><strong>公式サイト</strong></a>
+      <a href="https://www.axiquant.com"><strong>公式サイト</strong></a>
       <span style="color: #d8dee4;"> &nbsp;·&nbsp; </span>
       <a href="https://aws.amazon.com/marketplace/pp/prodview-naanrb7d2mbc6"><strong>AWS Marketplace</strong></a>
     </p>
     <p style="margin: 0; line-height: 2;">
-      <a href="https://t.me/quantdinger"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
+      <a href="https://t.me/axiquant"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram"></a>
       &nbsp;
       <a href="https://discord.com/invite/tyx5B6TChr"><img src="https://img.shields.io/badge/Discord-Server-5865F2?style=flat-square&logo=discord&logoColor=white" alt="Discord"></a>
       &nbsp;
-      <a href="https://youtube.com/@quantdinger"><img src="https://img.shields.io/badge/YouTube-%40quantdinger-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a>
+      <a href="https://youtube.com/@axiquant"><img src="https://img.shields.io/badge/YouTube-%40axiquant-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="YouTube"></a>
       &nbsp;
-      <a href="https://x.com/QuantDinger_EN"><img src="https://img.shields.io/badge/X-%40QuantDinger_EN-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
+      <a href="https://x.com/Axi Quant_EN"><img src="https://img.shields.io/badge/X-%40Axi Quant_EN-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
     </p>
   </div>
 
@@ -49,7 +49,7 @@
     <img src="https://img.shields.io/badge/Version-3.0.9-orange?style=flat-square" alt="Version">
     <img src="https://img.shields.io/badge/Python-3.10%2B%20%7C%20Docker%203.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
     <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
-    <img src="https://img.shields.io/github/stars/brokermr810/QuantDinger?style=flat-square&logo=github" alt="Stars">
+    <img src="https://img.shields.io/github/stars/brokermr810/Axi Quant?style=flat-square&logo=github" alt="Stars">
   </p>
 </div>
 
@@ -61,10 +61,10 @@
 
 ---
 
-> QuantDinger は **セルフホスト・ローカルファースト** のクオンツ基盤です。**AI 支援リサーチ**、**Python ネイティブ戦略**、**バックテスト**、**ライブ取引**（暗号資産、IBKR 米株、MT5 FX、Alpaca 米株 / ETF / 暗号資産）を **1 つの製品** にまとめます。
+> Axi Quant は **セルフホスト・ローカルファースト** のクオンツ基盤です。**AI 支援リサーチ**、**Python ネイティブ戦略**、**バックテスト**、**ライブ取引**（暗号資産、IBKR 米株、MT5 FX、Alpaca 米株 / ETF / 暗号資産）を **1 つの製品** にまとめます。
 
 <div align="center">
-  <img src="screenshots/architecture.png" alt="QuantDinger アーキテクチャ" width="960">
+  <img src="screenshots/architecture.png" alt="Axi Quant アーキテクチャ" width="960">
   <p><sub><em>データソースからインジケータ／シグナル／戦略／バックテスト／AI 分析へ、そして実行までのクローズドループ。</em></sub></p>
 </div>
 
@@ -75,7 +75,7 @@
 ### macOS / Linux
 
 ```bash
-git clone https://github.com/brokermr810/QuantDinger.git && cd QuantDinger && cp backend_api_python/env.example backend_api_python/.env && chmod +x scripts/generate-secret-key.sh && ./scripts/generate-secret-key.sh && docker-compose up -d --build
+git clone https://github.com/brokermr810/Axi Quant.git && cd Axi Quant && cp backend_api_python/env.example backend_api_python/.env && chmod +x scripts/generate-secret-key.sh && ./scripts/generate-secret-key.sh && docker-compose up -d --build
 ```
 
 `docker-compose` が無い場合は `docker compose` を試してください。
@@ -85,8 +85,8 @@ git clone https://github.com/brokermr810/QuantDinger.git && cd QuantDinger && cp
 **Docker Desktop** を起動し、PowerShell で：
 
 ```powershell
-git clone https://github.com/brokermr810/QuantDinger.git
-Set-Location QuantDinger
+git clone https://github.com/brokermr810/Axi Quant.git
+Set-Location Axi Quant
 Copy-Item backend_api_python\env.example -Destination backend_api_python\.env
 $key = & python -c "import secrets; print(secrets.token_hex(32))" 2>$null
 if (-not $key) { $key = & py -c "import secrets; print(secrets.token_hex(32))" 2>$null }
@@ -101,15 +101,15 @@ Git for Windows の Bash なら、上記 macOS/Linux の 1 行コマンドが使
 
 ---
 
-ブラウザで **`http://localhost:8888`** を開き、**`quantdinger` / `123456`** でログインし、**直ちに管理者パスワードを変更**してください。詳細は下記 [インストールと初回起動](#インストールと初回起動) を参照。
+ブラウザで **`http://localhost:8888`** を開き、**`axiquant` / `123456`** でログインし、**直ちに管理者パスワードを変更**してください。詳細は下記 [インストールと初回起動](#インストールと初回起動) を参照。
 
 ## 関連リポジトリ
 
 | リポジトリ | 内容 |
 |------------|------|
-| **[QuantDinger](https://github.com/brokermr810/QuantDinger)**（本倉庫） | バックエンド、Compose、ドキュメント、プリビルド Web |
-| **[QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue)** | **Web フロントソース**（Vue）— `v*` タグで `ghcr.io/brokermr810/quantdinger-frontend` を自動発行 |
-| **[QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile)** | **モバイルクライアント**（オープンソース） |
+| **[Axi Quant](https://github.com/brokermr810/Axi Quant)**（本倉庫） | バックエンド、Compose、ドキュメント、プリビルド Web |
+| **[AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue)** | **Web フロントソース**（Vue）— `v*` タグで `ghcr.io/brokermr810/axiquant-frontend` を自動発行 |
+| **[Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile)** | **モバイルクライアント**（オープンソース） |
 
 <h2 id="mcp--agent-ゲートウェイ">MCP / Agent ゲートウェイ</h2>
 
@@ -117,7 +117,7 @@ Git for Windows の Bash なら、上記 macOS/Linux の 1 行コマンドが使
 
 - **接続レシピ:** [**MCP_SETUP.md**](agent/MCP_SETUP.md) — ホスト版 / セルフホスト、ローカル stdio、リモート HTTP、Claude Code CLI、すべてここに集約。
 - [AGENT_QUICKSTART.md](agent/AGENT_QUICKSTART.md) · [AI_INTEGRATION_DESIGN.md](agent/AI_INTEGRATION_DESIGN.md) · [agent-openapi.json](agent/agent-openapi.json)
-- MCP サーバー: [`../mcp_server/README.md`](../mcp_server/README.md) · PyPI [`quantdinger-mcp`](https://pypi.org/project/quantdinger-mcp/)
+- MCP サーバー: [`../mcp_server/README.md`](../mcp_server/README.md) · PyPI [`axiquant-mcp`](https://pypi.org/project/axiquant-mcp/)
 
 **セキュリティ:** 全 Agent 呼び出しは監査ログに記録。取引系（T）トークンはデフォルト **ペーパーのみ**；ライブにはサーバ側 `AGENT_LIVE_TRADING_ENABLED=true` とトークン `paper_only=false` の両方が必要です。
 
@@ -203,12 +203,12 @@ flowchart LR
 3. `docker-compose up -d --build`
    - **代替（リポジトリ不要）**：プリビルド多架構（amd64/arm64）の backend + frontend を GHCR から直接プルする場合：
      ```bash
-     curl -O https://raw.githubusercontent.com/brokermr810/QuantDinger/main/docker-compose.ghcr.yml
-     curl -o backend.env https://raw.githubusercontent.com/brokermr810/QuantDinger/main/backend_api_python/env.example
+     curl -O https://raw.githubusercontent.com/brokermr810/Axi Quant/main/docker-compose.ghcr.yml
+     curl -o backend.env https://raw.githubusercontent.com/brokermr810/Axi Quant/main/backend_api_python/env.example
      docker compose -f docker-compose.ghcr.yml up -d
      ```
-     デフォルトイメージは `ghcr.io/brokermr810/quantdinger-{backend,frontend}:latest`。両側を同時に固定するならローカル `.env` で `IMAGE_TAG=v3.0.9`、片側だけなら `BACKEND_TAG` / `FRONTEND_TAG` を設定。
-   - **フロントエンドのローカル開発**: `QuantDinger-Vue` を `./QuantDinger-Vue/` (gitignore 済) にクローンして `docker compose up -d --build`。詳細は[英語 README](../README.md#alternative-build-the-frontend-from-vue-source)。
+     デフォルトイメージは `ghcr.io/brokermr810/axiquant-{backend,frontend}:latest`。両側を同時に固定するならローカル `.env` で `IMAGE_TAG=v3.0.9`、片側だけなら `BACKEND_TAG` / `FRONTEND_TAG` を設定。
+   - **フロントエンドのローカル開発**: `AxiQuant-Vue` を `./AxiQuant-Vue/` (gitignore 済) にクローンして `docker compose up -d --build`。詳細は[英語 README](../README.md#alternative-build-the-frontend-from-vue-source)。
 4. **Web:** `http://localhost:8888` · **API ヘルス:** `http://localhost:5000/api/health`
 5. 本番前にデフォルト管理者パスワードを変更。`backend_api_python/.env` の **`FRONTEND_URL`** を実際の URL に合わせる。
 
@@ -234,36 +234,36 @@ AI 機能には `env.example` の **AI / LLM** 節を `.env` に反映し、back
 
 **Python で戦略を書ける？** はい。`IndicatorStrategy` と `ScriptStrategy` をサポート。
 
-**商用利用？** バックエンドは **Apache 2.0**。[QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue) フロントは別のソース利用可能ライセンス—商用前に同梱条項を確認してください。モバイルは [QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile) のライセンスに従います。
+**商用利用？** バックエンドは **Apache 2.0**。[AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue) フロントは別のソース利用可能ライセンス—商用前に同梱条項を確認してください。モバイルは [Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile) のライセンスに従います。
 
-**モバイルは？** [QuantDinger-Mobile](https://github.com/brokermr810/QuantDinger-Mobile) を参照。
+**モバイルは？** [Axi Quant-Mobile](https://github.com/brokermr810/Axi Quant-Mobile) を参照。
 
 ## 取引所紹介リンク（参考）
 
 | 取引所 | リンク |
 |--------|--------|
-| Binance | [登録](https://www.bsmkweb.cc/register?ref=QUANTDINGER) |
-| OKX | [登録](https://www.xqmnobxky.com/join/QUANTDINGER) |
+| Binance | [登録](https://www.bsmkweb.cc/register?ref=AXIQUANT) |
+| OKX | [登録](https://www.xqmnobxky.com/join/AXIQUANT) |
 | Bybit | [登録](https://partner.bybit.com/b/DINGER) |
 
 ## ライセンス
 
 - バックエンド: **Apache License 2.0**（[`../LICENSE`](../LICENSE)）
-- 同梱 Web UI: プリビルド配布。ソースは [QuantDinger-Vue](https://github.com/brokermr810/QuantDinger-Vue)（別ライセンス）
+- 同梱 Web UI: プリビルド配布。ソースは [AxiQuant-Vue](https://github.com/brokermr810/AxiQuant-Vue)（別ライセンス）
 - 商標: [`../TRADEMARKS.md`](../TRADEMARKS.md)
 
 ## 免責事項
 
-QuantDinger は合法的な研究・教育・コンプライアントな取引向けです。**投資助言ではありません。** 利用は自己責任で。
+Axi Quant は合法的な研究・教育・コンプライアントな取引向けです。**投資助言ではありません。** 利用は自己責任で。
 
 ## コミュニティ
 
-- [Telegram](https://t.me/quantdinger) · [Discord](https://discord.com/invite/tyx5B6TChr) · [Issues](https://github.com/brokermr810/QuantDinger/issues)
-- Email: [support@quantdinger.com](mailto:support@quantdinger.com)
+- [Telegram](https://t.me/axiquant) · [Discord](https://discord.com/invite/tyx5B6TChr) · [Issues](https://github.com/brokermr810/Axi Quant/issues)
+- Email: [support@axiquant.com](mailto:support@axiquant.com)
 
 ## Star 履歴
 
-[![Star History Chart](https://api.star-history.com/svg?repos=brokermr810/QuantDinger&type=Date)](https://star-history.com/#brokermr810/QuantDinger&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=brokermr810/Axi Quant&type=Date)](https://star-history.com/#brokermr810/Axi Quant&Date)
 
 ## 謝辞
 

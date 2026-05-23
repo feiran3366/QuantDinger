@@ -1,13 +1,13 @@
 # ============================================
-# QuantDinger - Open Source Repository
+# Axi Quant - Open Source Repository
 # ============================================
 
 # ========================
 # Frontend
 # ========================
-# Frontend legacy paths (QuantDinger-Vue is now part of this repo)
-/quantdinger_vue/
-/QuantDinger-Vue-src/
+# Frontend legacy paths (AxiQuant-Vue is now part of this repo)
+/axiquant_vue/
+/AxiQuant-Vue-src/
 /frontend/
 
 # ========================
@@ -66,15 +66,15 @@ backend_api_python/dist/
 mcp_server/dist/
 mcp_server/build/
 mcp_server/.smoketest/
-mcp_server/src/quantdinger_mcp.egg-info/
-backend_api_python/data/quantdinger.db
+mcp_server/src/axiquant_mcp.egg-info/
+backend_api_python/data/axiquant.db
 backend_api_python/data/memory/
 
 # ========================
 # i18n tooling
 # ========================
 scripts/.i18n-cache/
-QuantDinger-Vue-src/src/locales/lang/*.bak
+AxiQuant-Vue-src/src/locales/lang/*.bak
 
 # ========================
 # Docker

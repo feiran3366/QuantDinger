@@ -1,10 +1,10 @@
-# QuantDinger Python v3 策略开发指南
+# Axi Quant Python v3 策略开发指南
 
 这份指南不是单纯罗列接口，而是站在**策略开发者**视角，回答一个更实际的问题：
 
 **到底应该怎么写一个结构清晰、能回测、能落地成平台策略的指标策略？**
 
-QuantDinger 当前支持两条 Python 开发路径：
+Axi Quant 当前支持两条 Python 开发路径：
 
 - **IndicatorStrategy**：基于 `df` 的指标/信号脚本，用于 Indicator IDE、图表渲染和信号型回测。
 - **ScriptStrategy**：基于 `on_init / on_bar` 的事件驱动脚本，用于策略运行时、策略回测与实盘执行。
@@ -461,7 +461,7 @@ output = {
 
 ### 5.1 一个更贴近平台 UI 的示例
 
-下面这个版本更接近 QuantDinger 当前真实使用方式：
+下面这个版本更接近 Axi Quant 当前真实使用方式：
 
 - 用 `# @param` 暴露常调参数
 - 用 `# @strategy` 暴露默认止损、止盈、仓位和跟踪止损

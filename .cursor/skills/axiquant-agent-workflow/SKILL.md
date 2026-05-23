@@ -1,12 +1,12 @@
 ---
-name: quantdinger-agent-workflow
+name: axiquant-agent-workflow
 description: >-
-  QuantDinger repo workflow for coding agents: layered contracts, safety
+  Axi Quant repo workflow for coding agents: layered contracts, safety
   boundaries, and where backend, strategies, and Docker live. Use when editing
   Python API, strategies, deployment, or docs/agent.
 ---
 
-# QuantDinger — agent workflow
+# Axi Quant — agent workflow
 
 ## When this applies
 
@@ -20,7 +20,7 @@ Use this skill whenever you change code or docs under this repository as a **cod
 ## Read first
 
 1. **`docs/agent/AGENT_ENVIRONMENT_DESIGN.md`** — SSOT for three layers: documentation contract → command contract → optional HTTP/MCP.
-2. **`docs/agent/AI_INTEGRATION_DESIGN.md`** — How external AI agents consume QuantDinger as a product (Agent Gateway, scopes, MCP, trading safety). Read this **before** adding any new endpoint or tool that an AI agent might call.
+2. **`docs/agent/AI_INTEGRATION_DESIGN.md`** — How external AI agents consume Axi Quant as a product (Agent Gateway, scopes, MCP, trading safety). Read this **before** adding any new endpoint or tool that an AI agent might call.
 3. **`docs/agent/AGENT_QUICKSTART.md`** — Operator/integrator walkthrough; mirrors the implemented `/api/agent/v1` surface.
 4. **`docs/agent/agent-openapi.json`** — Machine-readable contract; update it whenever you add or change an `/api/agent/v1/...` route.
 5. **`docs/agent/README.md`** — Index of agent-facing docs.
@@ -42,11 +42,11 @@ The Agent Gateway is mounted at **`/api/agent/v1`** by `app/routes/agent_v1/`.
   requires both `paper_only=false` on the token AND env
   `AGENT_LIVE_TRADING_ENABLED=true`. Do not weaken this without explicit ask.
 - MCP: `mcp_server/` is a thin Python wrapper over R + B endpoints, with
-  three transports selected by `QUANTDINGER_MCP_TRANSPORT`: `stdio` (default,
+  three transports selected by `AXIQUANT_MCP_TRANSPORT`: `stdio` (default,
   desktop IDEs), `sse`, and `streamable-http` (cloud agents / remote IDEs;
-  also bind `QUANTDINGER_MCP_HOST` / `QUANTDINGER_MCP_PORT`). Add new tools
+  also bind `AXIQUANT_MCP_HOST` / `AXIQUANT_MCP_PORT`). Add new tools
   there only after exposing the underlying capability via REST.
-- Admin UI: the Vue project at `QuantDinger-Vue-src/` ships an admin-only
+- Admin UI: the Vue project at `Axi Quant-Vue-src/` ships an admin-only
   page at route `/agent-tokens` (`src/views/agent-tokens/index.vue`) for
   issuing/revoking tokens and viewing the audit log. API client lives in
   `src/api/agent.js`; route is gated by `permission: ['admin']`.
