@@ -34,3 +34,7 @@ ib_insync>=0.9.86
 # SerpAPI - Google/Bing search scraper (free 100 requests/month)
 # google-search-results>=2.4.0
 alpaca-py>=0.30.0
+# LLM provider support for agent module (OpenAI-compatible API via langchain)
+langchain-openai>=0.1.0
+# Runtime validation and settings management for agent module
+pydantic>=2.0
