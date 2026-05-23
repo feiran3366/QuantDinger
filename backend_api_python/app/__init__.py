@@ -361,6 +361,8 @@ def create_app(config_name='default'):
         except Exception as e:
             logger.warning(f"SimStrategyExecutor init skipped: {e}")
 
+    return app
+
 
 _agent_registry = None
 _sim_strategy_executor = None
