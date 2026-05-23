@@ -139,11 +139,11 @@ services:
   # Frontend (Nginx serving prebuilt SPA)
   # ========================
   # Default behaviour: pull the prebuilt multi-arch image from GHCR.
-  # Local iteration: clone AxiQuant-Vue into `./AxiQuant-Vue/`
-  # (gitignored) and run `docker compose up --build` — Compose then
+  # Local iteration: use `./AxiQuant-Vue3/` (Vue 3 frontend)
+  # and run `docker compose up --build` — Compose then
   # builds from that source tree and tags the result with the same
   # image name. The build context is evaluated lazily, so users who
-  # only pull never need the `./AxiQuant-Vue/` directory to exist.
+  # only pull never need the source directory to exist.
   frontend:
     # Tag resolution (highest precedence wins):
     #   FRONTEND_TAG   — per-side override, decouples FE from BE
@@ -152,12 +152,12 @@ services:
     image: ${FRONTEND_IMAGE:-ghcr.io/brokermr810/axiquant-frontend}:${FRONTEND_TAG:-${IMAGE_TAG:-latest}}
     pull_policy: always
     build:
-      context: ${FRONTEND_SRC_PATH:-./AxiQuant-Vue}
+      context: ${FRONTEND_SRC_PATH:-./AxiQuant-Vue3}
       dockerfile: Dockerfile
     container_name: axiquant-frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-8888}:80"
+      - "${FRONTEND_PORT:-8888}:8888"
     environment:
       # nginx envsubst will inject this into the proxy_pass directive at start.
       # Override with the backend's reachable URL when deploying outside compose
@@ -168,7 +168,7 @@ services:
     networks:
       - axiquant-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8888/health"]
       interval: 30s
       timeout: 10s
       retries: 3
