@@ -80,3 +80,9 @@ AxiQuant-Vue-src/src/locales/lang/*.bak
 # Docker
 # ========================
 docker-compose.override.yml
+
+# ========================
+# Electron
+# ========================
+electron/dist/
+electron/node_modules/
