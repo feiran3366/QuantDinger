@@ -27,7 +27,8 @@ def register_routes(app: Flask):
     # quick_trade route module has been removed
     from app.routes.experiment import experiment_bp
     from app.routes.policy import policy_bp
-    
+    from app.routes.agent import agent_bp
+
     app.register_blueprint(health_bp)
     app.register_blueprint(auth_bp, url_prefix='/api/auth')   # Auth routes
     app.register_blueprint(user_bp, url_prefix='/api/users')  # User management
@@ -49,6 +50,7 @@ def register_routes(app: Flask):
     # quick_trade blueprint removed
     app.register_blueprint(experiment_bp, url_prefix='/api/experiment')
     app.register_blueprint(policy_bp, url_prefix='/api/policy')
+    app.register_blueprint(agent_bp, url_prefix='/api/agent')  # Agent chat SSE + session CRUD
 
     # Agent Gateway (/api/agent/v1) — versioned, scoped surface for AI agents.
     # See docs/agent/AI_INTEGRATION_DESIGN.md.
