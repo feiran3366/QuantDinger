@@ -17,12 +17,12 @@ def setup_test_db():
 
 
 def test_query_one():
-    result = query_one("SELECT COUNT(*) FROM qd_user")
+    result = query_one("SELECT COUNT(*) FROM qd_users")
     assert result is not None
 
 
 def test_query_all():
-    result = query_all("SELECT * FROM qd_user")
+    result = query_all("SELECT * FROM qd_users")
     assert isinstance(result, list)
 
 

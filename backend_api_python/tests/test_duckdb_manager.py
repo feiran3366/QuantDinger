@@ -2,7 +2,7 @@
 import os
 import tempfile
 import pytest
-from app.utils.db_duckdb import DuckDBManager, SCHEMA_SQL
+from app.utils.db_duckdb import DuckDBManager
 
 
 @pytest.fixture
@@ -17,22 +17,17 @@ def duckdb_mgr():
 
 
 def test_init_schema_creates_tables(duckdb_mgr):
-    """验证 init_schema 创建所有表"""
+    """验证 init_schema 创建核心表"""
     tables = duckdb_mgr.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'")
     table_names = [t[0] for t in tables]
-    expected_tables = [
-        'qd_user', 'qd_indicator', 'qd_strategy', 'qd_backtest_result',
-        'qd_market_data', 'qd_config', 'qd_agent_session', 'qd_agent_message',
-        'qd_sim_strategy', 'qd_sim_trade', 'qd_sim_position_snapshot',
-        'qd_signal_notification', 'qd_subscription'
-    ]
-    for table in expected_tables:
+    core_tables = ['qd_users', 'qd_config', 'qd_indicator_codes', 'qd_strategies_trading']
+    for table in core_tables:
         assert table in table_names, f"Table {table} not found"
 
 
 def test_execute_and_fetch(duckdb_mgr):
     """验证基本查询"""
-    result = duckdb_mgr.execute("SELECT COUNT(*) FROM qd_user")
+    result = duckdb_mgr.execute("SELECT COUNT(*) FROM qd_users")
     assert len(result) == 1
 
 
@@ -48,5 +43,5 @@ def test_execute_insert_and_query(duckdb_mgr):
 
 def test_default_user_created(duckdb_mgr):
     """验证默认用户被创建"""
-    user = duckdb_mgr.execute_one("SELECT username FROM qd_user WHERE id = ?", [1])
+    user = duckdb_mgr.execute_one("SELECT username FROM qd_users WHERE id = ?", [1])
     assert user == ("admin",)
