@@ -33,8 +33,8 @@ class StrategyTool(BaseTool):
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["create", "status", "start", "stop", "list"],
-                "description": "操作类型: create=创建策略, status=查看状态, start=启动策略, stop=停止策略, list=列出策略",
+                "enum": ["create", "status", "start", "stop", "list", "sim_create", "sim_stats"],
+                "description": "操作类型: create=创建策略, status=查看状态, start=启动策略, stop=停止策略, list=列出策略, sim_create=创建模拟策略, sim_stats=查看模拟策略统计",
             },
             "strategy_id": {
                 "type": "string",
@@ -90,6 +90,10 @@ class StrategyTool(BaseTool):
             return self._stop_strategy(kwargs, user_id)
         if action == "list":
             return self._list_strategies(kwargs, user_id)
+        if action == "sim_create":
+            return self._create_sim_strategy(kwargs, user_id)
+        if action == "sim_stats":
+            return self._sim_strategy_stats(kwargs, user_id)
         return json.dumps({"status": "error", "error": f"Unknown action: {action}"}, ensure_ascii=False)
 
     def _create_strategy(self, kwargs: dict, user_id: int) -> str:
@@ -248,3 +252,61 @@ class StrategyTool(BaseTool):
         except Exception as exc:
             logger.warning("StrategyTool.list failed: %s", exc)
             return json.dumps({"status": "error", "error": f"Failed to list strategies: {exc}"}, ensure_ascii=False)
+
+    def _create_sim_strategy(self, kwargs: dict, user_id: int) -> str:
+        """Create a simulated trading strategy."""
+        from app.services.sim_strategy_service import SimStrategyService
+
+        strategy_name = kwargs.get("strategy_name", "")
+        symbol = kwargs.get("symbol", "")
+        exchange = kwargs.get("exchange", "a_share")
+        timeframe = kwargs.get("timeframe", "1d")
+        initial_capital = float(kwargs.get("initial_capital", 100000) or 100000)
+        position_ratio = float(kwargs.get("position_ratio", 0.3) or 0.3)
+        stop_loss_pct = float(kwargs.get("stop_loss_pct", 0.05) or 0.05)
+        indicator_id = int(kwargs.get("indicator_id", 0) or 0)
+
+        if not strategy_name or not symbol:
+            return json.dumps({"status": "error", "error": "strategy_name and symbol required"}, ensure_ascii=False)
+
+        try:
+            sim_id = SimStrategyService.create(
+                user_id=user_id, strategy_name=strategy_name,
+                strategy_id=0, indicator_id=indicator_id,
+                symbol=symbol, exchange=exchange,
+                initial_capital=initial_capital, position_ratio=position_ratio,
+                stop_loss_pct=stop_loss_pct, timeframe=timeframe,
+            )
+            return json.dumps({"status": "ok", "sim_strategy_id": sim_id, "strategy_name": strategy_name}, ensure_ascii=False)
+        except Exception as exc:
+            return json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False)
+
+    def _sim_strategy_stats(self, kwargs: dict, user_id: int) -> str:
+        """Get statistics for a simulated strategy."""
+        from app.utils.db_duckdb import DuckDBManager
+
+        sim_id = kwargs.get("strategy_id") or kwargs.get("sim_strategy_id")
+        if not sim_id:
+            return json.dumps({"status": "error", "error": "strategy_id required"}, ensure_ascii=False)
+
+        try:
+            row = DuckDBManager.execute_one(
+                "SELECT MAX(cumulative_return_pct) as cum_ret, "
+                "MIN(max_drawdown_pct) as max_dd, "
+                "AVG(daily_return_pct) / NULLIF(STDDEV(daily_return_pct), 0) * SQRT(252) as sharpe "
+                "FROM qd_sim_position_snapshot WHERE sim_strategy_id = ?",
+                [int(sim_id)],
+            )
+            trades_count_row = DuckDBManager.execute_one(
+                "SELECT COUNT(*) FROM qd_sim_trade WHERE sim_strategy_id = ?",
+                [int(sim_id)],
+            )
+            return json.dumps({
+                "status": "ok",
+                "cumulative_return_pct": row[0] if row else 0,
+                "max_drawdown_pct": row[1] if row else 0,
+                "sharpe_ratio": row[2] if row else 0,
+                "total_trades": trades_count_row[0] if trades_count_row else 0,
+            }, ensure_ascii=False)
+        except Exception as exc:
+            return json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False)

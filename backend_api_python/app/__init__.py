@@ -354,8 +354,12 @@ def create_app(config_name='default'):
         except Exception:
             pass
         restore_running_strategies()
-    
-    return app
+        # Start sim strategy executor (no strategies auto-started; they start on user request)
+        try:
+            get_sim_strategy_executor()
+            logger.info("SimStrategyExecutor initialized")
+        except Exception as e:
+            logger.warning(f"SimStrategyExecutor init skipped: {e}")
 
 
 _agent_registry = None
