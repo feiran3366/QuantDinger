@@ -526,6 +526,11 @@ SCHEMA_SQL: list[str] = [
     # Sequences for auto-incrementing IDs (DuckDB does not have SERIAL)
     "CREATE SEQUENCE IF NOT EXISTS qd_agent_session_id_seq START 1",
     "CREATE SEQUENCE IF NOT EXISTS qd_agent_message_id_seq START 1",
+    # ── Simulated Trading Sequences ──
+    "CREATE SEQUENCE IF NOT EXISTS qd_sim_strategy_id_seq START 1",
+    "CREATE SEQUENCE IF NOT EXISTS qd_sim_trade_id_seq START 1",
+    "CREATE SEQUENCE IF NOT EXISTS qd_sim_position_snapshot_id_seq START 1",
+    "CREATE SEQUENCE IF NOT EXISTS qd_signal_notification_id_seq START 1",
     """CREATE TABLE IF NOT EXISTS qd_agent_session (
         id              INTEGER PRIMARY KEY DEFAULT nextval('qd_agent_session_id_seq'),
         user_id         INTEGER NOT NULL DEFAULT 1,
@@ -548,6 +553,68 @@ SCHEMA_SQL: list[str] = [
         token_count     INTEGER DEFAULT 0,
         created_at      TIMESTAMP DEFAULT current_timestamp
     )""",
+    # ── Simulated Trading ──
+    """CREATE TABLE IF NOT EXISTS qd_sim_strategy (
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_sim_strategy_id_seq'),
+        user_id         INTEGER NOT NULL DEFAULT 1,
+        strategy_name   VARCHAR NOT NULL DEFAULT '',
+        strategy_id     INTEGER NOT NULL,
+        indicator_id    INTEGER NOT NULL,
+        symbol          VARCHAR(20) NOT NULL,
+        exchange        VARCHAR(20) NOT NULL DEFAULT 'a_share',
+        initial_capital DOUBLE DEFAULT 100000,
+        position_ratio  DOUBLE DEFAULT 0.3,
+        stop_loss_pct   DOUBLE DEFAULT 0.05,
+        timeframe       VARCHAR(10) DEFAULT '1d',
+        notification_config VARCHAR DEFAULT '',
+        status          VARCHAR(10) DEFAULT 'paused',
+        created_at      TIMESTAMP DEFAULT current_timestamp,
+        started_at      TIMESTAMP,
+        stopped_at      TIMESTAMP,
+        updated_at      TIMESTAMP DEFAULT current_timestamp
+    )""",
+    """CREATE TABLE IF NOT EXISTS qd_sim_trade (
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_sim_trade_id_seq'),
+        sim_strategy_id INTEGER NOT NULL,
+        symbol          VARCHAR(20) NOT NULL,
+        trade_type      VARCHAR(10) NOT NULL,
+        price           DOUBLE NOT NULL,
+        amount          INTEGER NOT NULL,
+        signal_type     VARCHAR(50) DEFAULT '',
+        signal_time     TIMESTAMP,
+        executed_at     TIMESTAMP DEFAULT current_timestamp,
+        commission      DOUBLE DEFAULT 0,
+        slippage_pct    DOUBLE DEFAULT 0,
+        note            VARCHAR DEFAULT ''
+    )""",
+    """CREATE TABLE IF NOT EXISTS qd_sim_position_snapshot (
+        id                      INTEGER PRIMARY KEY DEFAULT nextval('qd_sim_position_snapshot_id_seq'),
+        sim_strategy_id         INTEGER NOT NULL,
+        date                    DATE NOT NULL,
+        total_value             DOUBLE NOT NULL,
+        cash                    DOUBLE NOT NULL,
+        positions_json          VARCHAR DEFAULT '',
+        daily_return_pct        DOUBLE DEFAULT 0,
+        cumulative_return_pct   DOUBLE DEFAULT 0,
+        max_drawdown_pct        DOUBLE DEFAULT 0,
+        unrealized_pnl          DOUBLE DEFAULT 0
+    )""",
+    """CREATE TABLE IF NOT EXISTS qd_signal_notification (
+        id                  INTEGER PRIMARY KEY DEFAULT nextval('qd_signal_notification_id_seq'),
+        sim_strategy_id     INTEGER NOT NULL,
+        signal_type         VARCHAR(50) NOT NULL,
+        signal_time         TIMESTAMP NOT NULL,
+        notification_channel VARCHAR(20) DEFAULT '',
+        notification_content VARCHAR DEFAULT '',
+        notification_status  VARCHAR(10) DEFAULT 'pending',
+        webhook_response     VARCHAR DEFAULT '',
+        created_at           TIMESTAMP DEFAULT current_timestamp
+    )""",
+    # ── Simulated Trading Indexes ──
+    "CREATE INDEX IF NOT EXISTS idx_sim_strategy_user ON qd_sim_strategy(user_id, status)",
+    "CREATE INDEX IF NOT EXISTS idx_sim_trade_strategy ON qd_sim_trade(sim_strategy_id, executed_at DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_sim_snapshot_strategy_date ON qd_sim_position_snapshot(sim_strategy_id, date)",
+    "CREATE INDEX IF NOT EXISTS idx_signal_notif_strategy ON qd_signal_notification(sim_strategy_id, created_at DESC)",
     # ── Config ──
     """CREATE TABLE IF NOT EXISTS qd_config (
         key             VARCHAR PRIMARY KEY,
@@ -636,6 +703,27 @@ class DuckDBManager:
         ]
         for key, value, category in _default_configs:
             # Upsert: only insert if not already present
+            existing = cls.execute_one("SELECT key FROM qd_config WHERE key = ?", [key])
+            if not existing:
+                cls.execute_insert(
+                    "INSERT INTO qd_config (key, value, category) VALUES (?, ?, ?)",
+                    [key, value, category]
+                )
+
+        # Default simulated trading commission/slippage config
+        _sim_defaults = [
+            ('sim_commission_a_share_buy', '0.0003', 'sim_trading'),
+            ('sim_commission_a_share_sell', '0.0003', 'sim_trading'),
+            ('sim_stamp_duty_a_share', '0.001', 'sim_trading'),
+            ('sim_slippage_a_share', '0.0005', 'sim_trading'),
+            ('sim_commission_hk', '0.002', 'sim_trading'),
+            ('sim_stamp_duty_hk', '0.001', 'sim_trading'),
+            ('sim_slippage_hk', '0.001', 'sim_trading'),
+            ('sim_commission_us_per_share', '0.005', 'sim_trading'),
+            ('sim_commission_us_min', '1', 'sim_trading'),
+            ('sim_slippage_us', '0.0005', 'sim_trading'),
+        ]
+        for key, value, category in _sim_defaults:
             existing = cls.execute_one("SELECT key FROM qd_config WHERE key = ?", [key])
             if not existing:
                 cls.execute_insert(
