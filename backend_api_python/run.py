@@ -95,6 +95,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app import create_app
 from app.config.settings import Config
+from app.utils.paths import ensure_data_dirs
+
+# Ensure data directories exist before creating app
+ensure_data_dirs()
 
 # Create app instance (for gunicorn use)
 # gunicorn -c gunicorn_config.py "run:app"

@@ -63,6 +63,20 @@ class MetaConfig(type):
     def LOG_BACKUP_COUNT(cls):
         return int(os.getenv('LOG_BACKUP_COUNT', 5))
 
+    # ==================== DuckDB/AxiQuant 配置 ====================
+
+    @property
+    def AXIQUANT_DATA_DIR(cls):
+        """AxiQuant data directory path (defaults to platform standard location)"""
+        from app.utils.paths import get_data_dir
+        return get_data_dir()
+
+    @property
+    def DUCKDB_PATH(cls):
+        """DuckDB database file path"""
+        from app.config.database import DuckDBConfig
+        return DuckDBConfig.DB_PATH
+
     # ==================== 安全配置 ====================
 
     @property

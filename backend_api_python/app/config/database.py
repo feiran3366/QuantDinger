@@ -1,58 +1,48 @@
-"""
-数据库和缓存配置
-"""
+"""DuckDB database configuration"""
 import os
 
-class MetaRedisConfig(type):
-    """Redis 配置"""
-    
-    @property
-    def HOST(cls):
-        return os.getenv('REDIS_HOST', 'localhost')
-    
-    @property
-    def PORT(cls):
-        return int(os.getenv('REDIS_PORT', 6379))
-    
-    @property
-    def PASSWORD(cls):
-        return os.getenv('REDIS_PASSWORD', None)
-    
-    @property
-    def DB(cls):
-        return int(os.getenv('REDIS_DB', 0))
-    
-    @property
-    def CONNECT_TIMEOUT(cls):
-        return int(os.getenv('REDIS_CONNECT_TIMEOUT', 5))
-    
-    @property
-    def SOCKET_TIMEOUT(cls):
-        return int(os.getenv('REDIS_SOCKET_TIMEOUT', 5))
-    
-    @property
-    def MAX_CONNECTIONS(cls):
-        return int(os.getenv('REDIS_MAX_CONNECTIONS', 10))
+from app.utils.paths import get_data_dir, get_db_path
 
 
-class RedisConfig(metaclass=MetaRedisConfig):
-    """Redis 缓存配置"""
-    
-    @classmethod
-    def get_url(cls) -> str:
-        """获取 Redis 连接 URL"""
-        if cls.PASSWORD:
-            return f"redis://:{cls.PASSWORD}@{cls.HOST}:{cls.PORT}/{cls.DB}"
-        return f"redis://{cls.HOST}:{cls.PORT}/{cls.DB}"
+class MetaDuckDBConfig(type):
+    """DuckDB configuration — single-file embedded database"""
+
+    @property
+    def DATA_DIR(cls) -> str:
+        """Data directory path (overridable via AXIQUANT_DATA_DIR env var)"""
+        return get_data_dir()
+
+    @property
+    def DB_PATH(cls) -> str:
+        """Full path to the DuckDB database file"""
+        env_path = os.getenv("DUCKDB_PATH", "").strip()
+        if env_path:
+            return env_path
+        return get_db_path()
+
+    @property
+    def MEMORY_DB_PATH(cls) -> str:
+        """Path to the agent session memory SQLite database"""
+        return os.getenv("MEMORY_DB_PATH", "") or os.path.join(cls.DATA_DIR, "axiquant_memory.db")
+
+
+class DuckDBConfig(metaclass=MetaDuckDBConfig):
+    """DuckDB database configuration"""
+    pass
+
+
+# ── CacheConfig stub (Task 5 will remove the full Redis cache layer) ──
+# Preserved here so app/utils/cache.py can still import it.
+# Redis is permanently disabled; only in-memory caching remains.
 
 
 class MetaCacheConfig(type):
-    """缓存业务配置"""
-    
+    """In-memory cache configuration — Redis is disabled, TTLs kept for service use"""
+
     @property
     def ENABLED(cls):
-        # 强制默认关闭，除非环境变量显式开启
-        return os.getenv('CACHE_ENABLED', 'False').lower() == 'true'
+        """Redis cache is permanently disabled; always returns False"""
+        return False
 
     @property
     def DEFAULT_EXPIRE(cls):
@@ -61,18 +51,9 @@ class MetaCacheConfig(type):
     @property
     def KLINE_CACHE_TTL(cls):
         return {
-            '1m': 5,       # 1分钟K线缓存5秒
-            '3m': 30,      # 3分钟K线缓存30秒
-            '5m': 60,      # 5分钟K线缓存1分钟
-            '15m': 300,    # 15分钟K线缓存5分钟
-            '30m': 300,    # 30分钟K线缓存5分钟
-            '1H': 300,     # 1小时K线缓存5分钟
-            '4H': 300,     # 4小时K线缓存5分钟
-            '1D': 300,     # 日K线缓存5分钟
-            # 兼容小写
-            '1h': 300,
-            '4h': 300,
-            '1d': 300,
+            '1m': 5, '3m': 30, '5m': 60, '15m': 300,
+            '30m': 300, '1H': 300, '4H': 300, '1D': 300,
+            '1h': 300, '4h': 300, '1d': 300,
         }
 
     @property
@@ -85,5 +66,5 @@ class MetaCacheConfig(type):
 
 
 class CacheConfig(metaclass=MetaCacheConfig):
-    """缓存配置"""
+    """Cache configuration — in-memory only (Redis removed)"""
     pass
