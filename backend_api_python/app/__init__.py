@@ -359,6 +359,7 @@ def create_app(config_name='default'):
 
 
 _agent_registry = None
+_sim_strategy_executor = None
 
 
 def get_agent_registry():
@@ -368,4 +369,21 @@ def get_agent_registry():
         from app.services.agent.tools import build_registry
         _agent_registry = build_registry()
     return _agent_registry
+
+
+def get_sim_strategy_executor():
+    """Get the simulated strategy executor singleton.
+
+    Phase 3 stub: returns None until SimStrategyExecutor is implemented.
+    The sim_trading routes call executor.start_strategy() / .stop_strategy(),
+    so the actual executor class will be wired in a later phase.
+    """
+    global _sim_strategy_executor
+    if _sim_strategy_executor is None:
+        try:
+            from app.services.sim_strategy_executor import SimStrategyExecutor
+            _sim_strategy_executor = SimStrategyExecutor()
+        except ImportError:
+            logger.info("SimStrategyExecutor not yet implemented; start/stop routes will 503")
+    return _sim_strategy_executor
 
