@@ -1,5 +1,5 @@
 """
-QuantDinger MCP server — exposes the Agent Gateway as MCP tools.
+Axi Quant MCP server — exposes the Agent Gateway as MCP tools.
 
 This is intentionally a thin wrapper:
   * REST stays the source of truth (`/api/agent/v1`).
@@ -24,16 +24,16 @@ def _env(name: str, required: bool = True) -> str:
     value = (os.environ.get(name) or "").strip()
     if not value and required:
         print(
-            f"[quantdinger-mcp] missing required env var: {name}",
+            f"[axiquant-mcp] missing required env var: {name}",
             file=sys.stderr,
         )
         sys.exit(2)
     return value
 
 
-BASE_URL = _env("QUANTDINGER_BASE_URL").rstrip("/")
-AGENT_TOKEN = _env("QUANTDINGER_AGENT_TOKEN")
-TIMEOUT_S = float(os.environ.get("QUANTDINGER_TIMEOUT_S", "60"))
+BASE_URL = _env("AXIQUANT_BASE_URL").rstrip("/")
+AGENT_TOKEN = _env("AXIQUANT_AGENT_TOKEN")
+TIMEOUT_S = float(os.environ.get("AXIQUANT_TIMEOUT_S", "60"))
 
 
 _client = httpx.Client(
@@ -74,9 +74,9 @@ def _unwrap(r: httpx.Response) -> Any:
 
 
 mcp = FastMCP(
-    "quantdinger",
+    "axiquant",
     instructions=(
-        "Tools for the QuantDinger self-hosted quant platform. "
+        "Tools for the Axi Quant self-hosted quant platform. "
         "All tools are tenant-scoped via the configured agent token. "
         "Trading is intentionally NOT exposed via MCP; use the REST API for that."
     ),
@@ -245,13 +245,13 @@ _TRANSPORTS = {"stdio", "sse", "streamable-http"}
 
 
 def _resolve_transport() -> str:
-    raw = (os.environ.get("QUANTDINGER_MCP_TRANSPORT") or "stdio").strip().lower()
+    raw = (os.environ.get("AXIQUANT_MCP_TRANSPORT") or "stdio").strip().lower()
     # Accept a few obvious aliases so users don't have to look this up.
     if raw in ("http", "streaming-http", "streamable_http"):
         raw = "streamable-http"
     if raw not in _TRANSPORTS:
         print(
-            f"[quantdinger-mcp] unknown transport '{raw}'. "
+            f"[axiquant-mcp] unknown transport '{raw}'. "
             f"Expected one of: {sorted(_TRANSPORTS)} (or http/streaming-http alias).",
             file=sys.stderr,
         )
@@ -265,8 +265,8 @@ def _apply_http_settings_from_env() -> None:
     FastMCP exposes these via its `settings` attribute. We only touch them when
     the transport is HTTP-flavored, so the stdio default stays untouched.
     """
-    host = (os.environ.get("QUANTDINGER_MCP_HOST") or "").strip()
-    port_raw = (os.environ.get("QUANTDINGER_MCP_PORT") or "").strip()
+    host = (os.environ.get("AXIQUANT_MCP_HOST") or "").strip()
+    port_raw = (os.environ.get("AXIQUANT_MCP_PORT") or "").strip()
     settings = getattr(mcp, "settings", None)
     if settings is None:
         return
@@ -280,7 +280,7 @@ def _apply_http_settings_from_env() -> None:
             settings.port = int(port_raw)
         except Exception:
             print(
-                f"[quantdinger-mcp] invalid QUANTDINGER_MCP_PORT='{port_raw}', ignoring.",
+                f"[axiquant-mcp] invalid AXIQUANT_MCP_PORT='{port_raw}', ignoring.",
                 file=sys.stderr,
             )
 
@@ -289,11 +289,11 @@ def main() -> None:
     """Entrypoint.
 
     Transport selection (env-only — works in both desktop and cloud):
-      QUANTDINGER_MCP_TRANSPORT=stdio              (default; stdin/stdout)
-      QUANTDINGER_MCP_TRANSPORT=sse                (SSE over HTTP)
-      QUANTDINGER_MCP_TRANSPORT=streamable-http    (newer MCP HTTP transport)
-      QUANTDINGER_MCP_HOST=0.0.0.0                 (bind for HTTP transports)
-      QUANTDINGER_MCP_PORT=7800                    (port for HTTP transports)
+      AXIQUANT_MCP_TRANSPORT=stdio              (default; stdin/stdout)
+      AXIQUANT_MCP_TRANSPORT=sse                (SSE over HTTP)
+      AXIQUANT_MCP_TRANSPORT=streamable-http    (newer MCP HTTP transport)
+      AXIQUANT_MCP_HOST=0.0.0.0                 (bind for HTTP transports)
+      AXIQUANT_MCP_PORT=7800                    (port for HTTP transports)
     """
     transport = _resolve_transport()
     if transport in ("sse", "streamable-http"):

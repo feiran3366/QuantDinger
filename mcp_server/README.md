@@ -1,13 +1,13 @@
-# QuantDinger MCP server
+# Axi Quant MCP server
 
-[![PyPI](https://img.shields.io/pypi/v/quantdinger-mcp?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/quantdinger-mcp/)
-[![Python](https://img.shields.io/pypi/pyversions/quantdinger-mcp?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/quantdinger-mcp/)
+[![PyPI](https://img.shields.io/pypi/v/axiquant-mcp?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/axiquant-mcp/)
+[![Python](https://img.shields.io/pypi/pyversions/axiquant-mcp?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/axiquant-mcp/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](../LICENSE)
 
 Thin Model Context Protocol server that exposes a curated subset of the
-QuantDinger Agent Gateway (`/api/agent/v1`) as MCP tools, so AI clients
+Axi Quant Agent Gateway (`/api/agent/v1`) as MCP tools, so AI clients
 that support MCP (Cursor, Claude-style desktop apps, OpenClaw, NanoBot, etc.)
-can drive QuantDinger without writing custom HTTP code.
+can drive Axi Quant without writing custom HTTP code.
 
 This package is an **additive** integration. The Agent Gateway REST API
 remains the source of truth.
@@ -37,11 +37,11 @@ explicitly enable trading for an agent.
 From PyPI (recommended — works on any machine without cloning the repo):
 
 ```bash
-pipx install quantdinger-mcp
+pipx install axiquant-mcp
 # or, no install at all (cached on first run):
-uvx quantdinger-mcp
+uvx axiquant-mcp
 # or, into a venv:
-pip install quantdinger-mcp
+pip install axiquant-mcp
 ```
 
 Editable install for hacking on the server itself:
@@ -57,30 +57,30 @@ Configuration is env-only so the same binary works in desktop and cloud.
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
-| `QUANTDINGER_BASE_URL`     | yes | e.g. `http://localhost:8888` |
-| `QUANTDINGER_AGENT_TOKEN`  | yes | a token issued via `/api/agent/v1/admin/tokens` |
-| `QUANTDINGER_MCP_TRANSPORT`| no  | `stdio` (default), `sse`, or `streamable-http` |
-| `QUANTDINGER_MCP_HOST`     | no  | bind host for HTTP transports (default `127.0.0.1`) |
-| `QUANTDINGER_MCP_PORT`     | no  | bind port for HTTP transports (default `8000`) |
-| `QUANTDINGER_TIMEOUT_S`    | no  | upstream HTTP timeout (default `60`) |
+| `AXIQUANT_BASE_URL`     | yes | e.g. `http://localhost:8888` |
+| `AXIQUANT_AGENT_TOKEN`  | yes | a token issued via `/api/agent/v1/admin/tokens` |
+| `AXIQUANT_MCP_TRANSPORT`| no  | `stdio` (default), `sse`, or `streamable-http` |
+| `AXIQUANT_MCP_HOST`     | no  | bind host for HTTP transports (default `127.0.0.1`) |
+| `AXIQUANT_MCP_PORT`     | no  | bind port for HTTP transports (default `8000`) |
+| `AXIQUANT_TIMEOUT_S`    | no  | upstream HTTP timeout (default `60`) |
 
 ### stdio (desktop IDEs)
 
 ```bash
-QUANTDINGER_BASE_URL=http://localhost:8888 \
-QUANTDINGER_AGENT_TOKEN=qd_agent_xxxxx \
-quantdinger-mcp
+AXIQUANT_BASE_URL=http://localhost:8888 \
+AXIQUANT_AGENT_TOKEN=qd_agent_xxxxx \
+axiquant-mcp
 ```
 
 ### SSE / Streamable HTTP (cloud agents, remote IDEs)
 
 ```bash
-QUANTDINGER_BASE_URL=http://localhost:8888 \
-QUANTDINGER_AGENT_TOKEN=qd_agent_xxxxx \
-QUANTDINGER_MCP_TRANSPORT=streamable-http \
-QUANTDINGER_MCP_HOST=0.0.0.0 \
-QUANTDINGER_MCP_PORT=7800 \
-quantdinger-mcp
+AXIQUANT_BASE_URL=http://localhost:8888 \
+AXIQUANT_AGENT_TOKEN=qd_agent_xxxxx \
+AXIQUANT_MCP_TRANSPORT=streamable-http \
+AXIQUANT_MCP_HOST=0.0.0.0 \
+AXIQUANT_MCP_PORT=7800 \
+axiquant-mcp
 ```
 
 The server is then reachable at `http://<host>:7800/`. Use `sse` instead of
@@ -93,11 +93,11 @@ The server is then reachable at `http://<host>:7800/`. Use `sse` instead of
 ```json
 {
   "mcpServers": {
-    "quantdinger": {
-      "command": "quantdinger-mcp",
+    "axiquant": {
+      "command": "axiquant-mcp",
       "env": {
-        "QUANTDINGER_BASE_URL": "http://localhost:8888",
-        "QUANTDINGER_AGENT_TOKEN": "qd_agent_xxxxxxxx"
+        "AXIQUANT_BASE_URL": "http://localhost:8888",
+        "AXIQUANT_AGENT_TOKEN": "qd_agent_xxxxxxxx"
       }
     }
   }
