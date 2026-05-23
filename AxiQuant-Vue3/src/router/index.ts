@@ -22,6 +22,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '模拟策略', icon: 'LineChartOutlined' },
       },
       {
+        path: 'sim-strategy/create',
+        name: 'SimStrategyCreate',
+        component: () => import('@/views/strategy/SimStrategyCreate.vue'),
+        meta: { title: '创建模拟策略' },
+      },
+      {
+        path: 'sim-strategy/:id',
+        name: 'SimStrategyDetail',
+        component: () => import('@/views/strategy/SimStrategyDetail.vue'),
+        meta: { title: '模拟策略详情' },
+      },
+      {
         path: 'indicator-community',
         name: 'IndicatorCommunity',
         component: () => import('@/views/indicator-community/Index.vue'),

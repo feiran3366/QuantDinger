@@ -1,6 +1,6 @@
 import request from './request'
 
-interface SimStrategy {
+export interface SimStrategy {
   id: string
   name: string
   code: string
@@ -9,7 +9,7 @@ interface SimStrategy {
   updated_at: string
 }
 
-interface SimTrade {
+export interface SimTrade {
   id: string
   strategy_id: string
   symbol: string
@@ -21,7 +21,7 @@ interface SimTrade {
   timestamp: string
 }
 
-interface Snapshot {
+export interface Snapshot {
   id: string
   strategy_id: string
   equity: number
@@ -30,15 +30,17 @@ interface Snapshot {
   timestamp: string
 }
 
-interface SimStats {
+export interface SimStats {
   total_trades: number
   win_rate: number
   total_pnl: number
+  cumulative_return_pct: number
+  max_drawdown_pct: number
   max_drawdown: number
   sharpe_ratio: number
 }
 
-interface CreateSimStrategyParams {
+export interface CreateSimStrategyParams {
   name: string
   code: string
   symbol?: string
