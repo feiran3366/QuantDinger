@@ -38,6 +38,6 @@ wheels/
 .env.local
 
 # Local runtime data (do not commit)
-quantdinger.db
+axiquant.db
 /data/
 /logs/

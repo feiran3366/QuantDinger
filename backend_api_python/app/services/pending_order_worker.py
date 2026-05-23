@@ -2508,7 +2508,7 @@ class PendingOrderWorker:
                 symbol=normalized_symbol,
                 side=action,
                 volume=amount,
-                comment="QuantDinger",
+                comment="Axi Quant",
             )
 
             if not result.success:

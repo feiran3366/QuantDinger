@@ -1,4 +1,4 @@
--- QuantDinger PostgreSQL Schema Initialization
+-- Axi Quant PostgreSQL Schema Initialization
 -- This script runs automatically when PostgreSQL container starts for the first time.
 
 -- =============================================================================
@@ -1172,5 +1172,5 @@ CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_token ON qd_agent_paper_orders
 -- =============================================================================
 DO $$
 BEGIN
-    RAISE NOTICE 'QuantDinger PostgreSQL schema initialized successfully!';
+    RAISE NOTICE 'Axi Quant PostgreSQL schema initialized successfully!';
 END $$;

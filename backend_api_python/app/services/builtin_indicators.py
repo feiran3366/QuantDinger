@@ -18,7 +18,7 @@ logger = get_logger(__name__)
 _BUILTIN_PACK_ANCHOR_NAME = "[Sample] SuperTrend Trend-Following"
 
 
-# QuantDinger Indicator IDE contract (the sandbox injects df / pd / np / params):
+# Axi Quant Indicator IDE contract (the sandbox injects df / pd / np / params):
 #   * top of file declares my_indicator_name / my_indicator_description
 #   * df = df.copy()  -> work on a private copy
 #   * df['buy'] / df['sell'] are boolean Series with length == len(df)

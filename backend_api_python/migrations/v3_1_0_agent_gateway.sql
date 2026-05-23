@@ -1,4 +1,4 @@
--- QuantDinger V3.1.0 — Agent Gateway (idempotent; safe to re-run)
+-- Axi Quant V3.1.0 — Agent Gateway (idempotent; safe to re-run)
 -- Source: docs/CHANGELOG.md — mirrors init.sql agent section + extra indexes
 
 -- 1. Agent tokens
@@ -89,4 +89,4 @@ CREATE TABLE IF NOT EXISTS qd_agent_paper_orders (
 CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_user  ON qd_agent_paper_orders(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_token ON qd_agent_paper_orders(agent_token_id);
 
-DO $$ BEGIN RAISE NOTICE 'QuantDinger V3.1.0 agent gateway schema migration completed.'; END $$;
+DO $$ BEGIN RAISE NOTICE 'Axi Quant V3.1.0 agent gateway schema migration completed.'; END $$;

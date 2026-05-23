@@ -1,6 +1,6 @@
 """Tests for the SaaS / multi-tenant deployment guard on token issuance.
 
-When `QUANTDINGER_DEPLOYMENT_MODE=saas` (or `hosted` / `shared` / ...), an admin
+When `AXIQUANT_DEPLOYMENT_MODE=saas` (or `hosted` / `shared` / ...), an admin
 must NOT be able to issue an Agent token that can route real-money trades:
 
   * Any request including the `T` scope is rejected with 403 — no silent
@@ -39,9 +39,9 @@ from app.utils import agent_auth, auth as core_auth
 )
 def test_is_saas_mode_recognizes_known_spellings(monkeypatch, raw, expected):
     if raw is None:
-        monkeypatch.delenv("QUANTDINGER_DEPLOYMENT_MODE", raising=False)
+        monkeypatch.delenv("AXIQUANT_DEPLOYMENT_MODE", raising=False)
     else:
-        monkeypatch.setenv("QUANTDINGER_DEPLOYMENT_MODE", raw)
+        monkeypatch.setenv("AXIQUANT_DEPLOYMENT_MODE", raw)
     assert admin_routes._is_saas_mode() is expected
 
 
@@ -112,7 +112,7 @@ def test_self_hosted_mode_allows_T_scope(
     client, admin_authed, stub_db_for_issue, monkeypatch
 ):
     """With no env var set, T-scope tokens issue normally (paper_only respected)."""
-    monkeypatch.delenv("QUANTDINGER_DEPLOYMENT_MODE", raising=False)
+    monkeypatch.delenv("AXIQUANT_DEPLOYMENT_MODE", raising=False)
 
     resp = _post_issue(client, {
         "name": "selfhost-trader",
@@ -132,7 +132,7 @@ def test_saas_mode_rejects_T_scope_with_403(
     client, admin_authed, stub_db_for_issue, monkeypatch
 ):
     """Hosted deployment must surface a clear 403 on T-scope, not a silent downgrade."""
-    monkeypatch.setenv("QUANTDINGER_DEPLOYMENT_MODE", "saas")
+    monkeypatch.setenv("AXIQUANT_DEPLOYMENT_MODE", "saas")
 
     resp = _post_issue(client, {
         "name": "saas-trader-attempt",
@@ -150,7 +150,7 @@ def test_saas_mode_force_pins_paper_only_for_non_T_tokens(
     client, admin_authed, stub_db_for_issue, monkeypatch
 ):
     """Even without T, hosted mode keeps paper_only=true (defense in depth)."""
-    monkeypatch.setenv("QUANTDINGER_DEPLOYMENT_MODE", "hosted")
+    monkeypatch.setenv("AXIQUANT_DEPLOYMENT_MODE", "hosted")
 
     resp = _post_issue(client, {
         "name": "saas-research-bot",

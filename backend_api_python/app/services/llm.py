@@ -193,8 +193,8 @@ class LLMService:
         
         # OpenRouter specific headers
         if "openrouter" in base_url:
-            headers["HTTP-Referer"] = "https://quantdinger.com"
-            headers["X-Title"] = "QuantDinger Analysis"
+            headers["HTTP-Referer"] = "https://axiquant.com"
+            headers["X-Title"] = "Axi Quant Analysis"
 
         data = {
             "model": model,

@@ -1,6 +1,6 @@
-# QuantDinger Python API (backend)
+# Axi Quant Python API (backend)
 
-Flask-based backend for QuantDinger: market data, indicators, AI analysis, backtesting, and a strategy runtime with multi-user support.
+Flask-based backend for Axi Quant: market data, indicators, AI analysis, backtesting, and a strategy runtime with multi-user support.
 
 ## What you get
 
@@ -40,9 +40,9 @@ Create `.env` file in project root:
 
 ```bash
 # Database
-POSTGRES_USER=quantdinger
+POSTGRES_USER=axiquant
 POSTGRES_PASSWORD=your_secure_password
-POSTGRES_DB=quantdinger
+POSTGRES_DB=axiquant
 
 # Admin account (created on first startup)
 ADMIN_USER=admin
@@ -83,13 +83,13 @@ This will:
 ```bash
 # Create database and user
 sudo -u postgres psql
-CREATE DATABASE quantdinger;
-CREATE USER quantdinger WITH ENCRYPTED PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE quantdinger TO quantdinger;
+CREATE DATABASE axiquant;
+CREATE USER axiquant WITH ENCRYPTED PASSWORD 'your_password';
+GRANT ALL PRIVILEGES ON DATABASE axiquant TO axiquant;
 \q
 
 # Initialize schema
-psql -U quantdinger -d quantdinger -f migrations/init.sql
+psql -U axiquant -d axiquant -f migrations/init.sql
 ```
 
 ### 2) Install dependencies
@@ -115,7 +115,7 @@ Then edit `.env` and set:
 
 ```bash
 # Required
-DATABASE_URL=postgresql://quantdinger:your_password@localhost:5432/quantdinger
+DATABASE_URL=postgresql://axiquant:your_password@localhost:5432/axiquant
 SECRET_KEY=your-secret-key-change-me
 ADMIN_USER=admin
 ADMIN_PASSWORD=your_admin_password
@@ -188,7 +188,7 @@ POST /api/fast-analysis/feedback   - User feedback on analysis
 
 Set `ADANOS_API_KEY` to enable optional US stock sentiment enrichment from the
 Adanos Market Sentiment API. If the key is not configured, the endpoint returns
-`enabled=false` and the rest of QuantDinger continues to work normally.
+`enabled=false` and the rest of Axi Quant continues to work normally.
 
 ```bash
 ADANOS_API_KEY=your_adanos_key

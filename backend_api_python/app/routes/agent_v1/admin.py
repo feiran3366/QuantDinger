@@ -11,7 +11,7 @@ Endpoints:
 
 Deployment-mode hardening
 -------------------------
-When the env var ``QUANTDINGER_DEPLOYMENT_MODE`` is set to ``saas`` (or
+When the env var ``AXIQUANT_DEPLOYMENT_MODE`` is set to ``saas`` (or
 ``shared`` / ``hosted``), this module applies extra guards on token issuance:
 
 * ``paper_only`` is forced to ``True`` regardless of what the operator passes.
@@ -54,7 +54,7 @@ _SAAS_MODE_VALUES = {"saas", "shared", "hosted", "multitenant", "multi-tenant"}
 
 
 def _is_saas_mode() -> bool:
-    raw = (os.environ.get("QUANTDINGER_DEPLOYMENT_MODE") or "").strip().lower()
+    raw = (os.environ.get("AXIQUANT_DEPLOYMENT_MODE") or "").strip().lower()
     return raw in _SAAS_MODE_VALUES
 
 
@@ -107,9 +107,9 @@ def issue_token():
         return error(
             403,
             "T-scope (live trading) tokens are not available on this hosted "
-            "deployment. Self-host QuantDinger if you need to route real-money "
+            "deployment. Self-host Axi Quant if you need to route real-money "
             "orders through the Agent Gateway.",
-            details="QUANTDINGER_DEPLOYMENT_MODE=saas blocks T-scope at issuance.",
+            details="AXIQUANT_DEPLOYMENT_MODE=saas blocks T-scope at issuance.",
             http=403,
         )
 

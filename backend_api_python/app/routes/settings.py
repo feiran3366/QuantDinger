@@ -89,7 +89,7 @@ ADVANCED_KEYS = {
     # Trading internals
     'MAKER_WAIT_SEC',
     # Agent gateway (operator-level)
-    'AGENT_JOBS_MAX_WORKERS', 'AGENT_LIVE_TRADING_ENABLED', 'QUANTDINGER_DEPLOYMENT_MODE',
+    'AGENT_JOBS_MAX_WORKERS', 'AGENT_LIVE_TRADING_ENABLED', 'AXIQUANT_DEPLOYMENT_MODE',
     'ENABLE_PENDING_ORDER_WORKER', 'DISABLE_RESTORE_RUNNING_STRATEGIES',
     # OAuth advanced
     'OAUTH_ALLOWED_REDIRECTS', 'OAUTH_STATE_TTL_MINUTES',
@@ -126,7 +126,7 @@ CONFIG_SCHEMA = {
                 'key': 'BRAND_APP_NAME',
                 'label': 'App Name',
                 'type': 'text',
-                'default': 'QuantDinger',
+                'default': 'Axi Quant',
                 'description': 'Product name shown in the browser tab title and footer copyright.'
             },
             {
@@ -140,7 +140,7 @@ CONFIG_SCHEMA = {
                 'key': 'BRAND_COPYRIGHT',
                 'label': 'Footer Copyright',
                 'type': 'text',
-                'default': '© 2025-2026 QuantDinger. All rights reserved.',
+                'default': '© 2025-2026 Axi Quant. All rights reserved.',
                 'description': 'Plain-text copyright line shown at the bottom of every page.'
             },
             {
@@ -191,21 +191,21 @@ CONFIG_SCHEMA = {
                 'key': 'BRAND_CONTACT_SUPPORT_URL',
                 'label': 'Support / Help URL',
                 'type': 'text',
-                'default': 'https://t.me/quantdinger',
+                'default': 'https://t.me/axiquant',
                 'description': 'Link target for the "Support" footer item (Telegram group, ticket portal, etc.).'
             },
             {
                 'key': 'BRAND_CONTACT_LIVE_CHAT_URL',
                 'label': 'Live Chat URL',
                 'type': 'text',
-                'default': 'https://t.me/quantdinger',
+                'default': 'https://t.me/axiquant',
                 'description': 'Link target for the "Live Chat" footer item.'
             },
             {
                 'key': 'BRAND_CONTACT_FEATURE_REQUEST_URL',
                 'label': 'Feature Request URL',
                 'type': 'text',
-                'default': 'https://github.com/brokermr810/QuantDinger/issues',
+                'default': 'https://github.com/brokermr810/Axi Quant/issues',
                 'description': 'Where to send users who want to file an issue or feature request.'
             },
         ]
@@ -316,14 +316,14 @@ CONFIG_SCHEMA = {
                 'key': 'SECRET_KEY',
                 'label': 'Secret Key',
                 'type': 'password',
-                'default': 'quantdinger-secret-key-change-me',
+                'default': 'axiquant-secret-key-change-me',
                 'description': 'JWT signing secret key. MUST change in production for security'
             },
             {
                 'key': 'ADMIN_USER',
                 'label': 'Admin Username',
                 'type': 'text',
-                'default': 'quantdinger',
+                'default': 'axiquant',
                 'description': 'Administrator login username'
             },
             {
@@ -849,7 +849,7 @@ CONFIG_SCHEMA = {
                 'description': 'Hard kill switch for live trading from agent tokens. When False, T-class agent calls always record paper orders even if the token allows live mode.'
             },
             {
-                'key': 'QUANTDINGER_DEPLOYMENT_MODE',
+                'key': 'AXIQUANT_DEPLOYMENT_MODE',
                 'label': 'Deployment Mode',
                 'type': 'select',
                 'options': [
@@ -981,7 +981,7 @@ CONFIG_SCHEMA = {
                 'label': 'Extra OAuth Redirect Targets',
                 'type': 'text',
                 'required': False,
-                'description': 'Comma-separated scheme+host (+ optional port) of additional frontends allowed as OAuth post-login redirect targets, e.g. https://m.quantdinger.com,https://app.quantdinger.com. FRONTEND_URL is always allowed implicitly.'
+                'description': 'Comma-separated scheme+host (+ optional port) of additional frontends allowed as OAuth post-login redirect targets, e.g. https://m.axiquant.com,https://app.axiquant.com. FRONTEND_URL is always allowed implicitly.'
             },
             {
                 'key': 'OAUTH_STATE_TTL_MINUTES',
@@ -1357,18 +1357,18 @@ def get_public_config():
 # Default brand values. Used when the matching ENV var is empty or absent so a
 # fresh install still ships with sane copy / links instead of blanks.
 _BRAND_DEFAULTS = {
-    'app_name': 'QuantDinger',
+    'app_name': 'Axi Quant',
     'app_version': '3.0.9',
-    'copyright': '© 2025-2026 QuantDinger. All rights reserved.',
+    'copyright': '© 2025-2026 Axi Quant. All rights reserved.',
     'contact_email': 'brokermr810@gmail.com',
-    'contact_support_url': 'https://t.me/quantdinger',
-    'contact_feature_request_url': 'https://github.com/brokermr810/QuantDinger/issues',
-    'contact_live_chat_url': 'https://t.me/quantdinger',
-    'social_github': 'https://github.com/brokermr810/QuantDinger',
-    'social_x': 'https://x.com/quantdinger_en',
+    'contact_support_url': 'https://t.me/axiquant',
+    'contact_feature_request_url': 'https://github.com/brokermr810/Axi Quant/issues',
+    'contact_live_chat_url': 'https://t.me/axiquant',
+    'social_github': 'https://github.com/brokermr810/Axi Quant',
+    'social_x': 'https://x.com/axiquant_en',
     'social_discord': 'https://discord.com/invite/tyx5B6TChr',
-    'social_telegram': 'https://t.me/quantdinger',
-    'social_youtube': 'https://youtube.com/@quantdinger',
+    'social_telegram': 'https://t.me/axiquant',
+    'social_youtube': 'https://youtube.com/@axiquant',
 }
 
 
@@ -1391,7 +1391,7 @@ def get_brand_config():
     label entirely from backend ENV vars so operators can rebrand a deployment
     by editing ``.env`` (or the Settings page) — no frontend rebuild required.
 
-    Empty ENV values fall back to the bundled QuantDinger defaults so a fresh
+    Empty ENV values fall back to the bundled Axi Quant defaults so a fresh
     install still ships with working links instead of blanks.
     """
     social_specs = [

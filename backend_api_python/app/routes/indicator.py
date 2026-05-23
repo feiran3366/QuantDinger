@@ -3,7 +3,7 @@ Indicator APIs (local-first).
 
 These endpoints are used by the frontend `/indicator-analysis` page.
 In the original architecture, the frontend called PHP endpoints like:
-`/addons/quantdinger/indicator/getIndicators`.
+`/addons/axiquant/indicator/getIndicators`.
 
 For local mode, we expose Python equivalents under `/api/indicator/*`.
 """
@@ -854,10 +854,10 @@ def ai_generate():
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
-    # QuantDinger indicator IDE: chart render + backtest; must pass server verifyCode + safe_exec rules.
+    # Axi Quant indicator IDE: chart render + backtest; must pass server verifyCode + safe_exec rules.
     SYSTEM_PROMPT = """# Role
 
-You write production-ready **QuantDinger** indicator scripts: Python that runs in the Indicator IDE, renders on the K-line chart, and drives **backtest entries/exits** via boolean signals. Code must be syntactically valid, safe for the host sandbox, and match the exact I/O contract below.
+You write production-ready **Axi Quant** indicator scripts: Python that runs in the Indicator IDE, renders on the K-line chart, and drives **backtest entries/exits** via boolean signals. Code must be syntactically valid, safe for the host sandbox, and match the exact I/O contract below.
 
 # Runtime (strict)
 
@@ -1073,11 +1073,11 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
         user_prompt = prompt
         if existing:
             user_prompt = (
-                "# Existing QuantDinger indicator code (keep working output/buy/sell contract):\n\n```python\n"
+                "# Existing Axi Quant indicator code (keep working output/buy/sell contract):\n\n```python\n"
                 + existing.strip()
                 + "\n```\n\n# Change request:\n\n"
                 + prompt
-                + "\n\nReturn one full replacement script: same QuantDinger rules (my_indicator_name/description, df = df.copy(), declared @param values must be read via params.get(...), df['buy']/df['sell'], output dict, list lengths == len(df)). "
+                + "\n\nReturn one full replacement script: same Axi Quant rules (my_indicator_name/description, df = df.copy(), declared @param values must be read via params.get(...), df['buy']/df['sell'], output dict, list lengths == len(df)). "
                 "Python only — no markdown, no prose outside the code."
             )
 
@@ -1151,7 +1151,7 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
 
         issues_text = _format_validation_issues(validation)
         repair_prompt = (
-            "You produced QuantDinger indicator code that failed automatic validation. "
+            "You produced Axi Quant indicator code that failed automatic validation. "
             "Fix the code while preserving the user's trading idea and parameters. "
             "Return one full replacement script only.\n\n"
             f"# Original user request\n{prompt}\n\n"
@@ -1160,7 +1160,7 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
             + bad_code.strip()
             + "\n```\n\n"
             "# Repair requirements\n"
-            "- Keep QuantDinger indicator contract intact.\n"
+            "- Keep Axi Quant indicator contract intact.\n"
             "- If code declares # @param, read each declared param via params.get(...).\n"
             "- Ensure df['buy'] and df['sell'] are boolean Series.\n"
             "- Ensure output exists and all plot/signal data lengths equal len(df).\n"
