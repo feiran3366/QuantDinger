@@ -40,6 +40,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '指标市场', icon: 'AppstoreOutlined' },
       },
       {
+        path: 'indicator-community/:id',
+        name: 'IndicatorDetail',
+        component: () => import('@/views/indicator-community/IndicatorDetail.vue'),
+        meta: { title: '指标详情' },
+      },
+      {
         path: 'indicator-ide',
         name: 'IndicatorIDE',
         component: () => import('@/views/indicator-ide/Index.vue'),
