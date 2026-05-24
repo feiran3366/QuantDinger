@@ -52,6 +52,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '系统设置', icon: 'SettingOutlined' },
       },
       {
+        path: 'billing',
+        name: 'Billing',
+        component: () => import('@/views/billing/Index.vue'),
+        meta: { title: '会员计费', icon: 'CreditCardOutlined' },
+      },
+      {
         path: 'profile',
         name: 'Profile',
         component: () => import('@/views/profile/Index.vue'),

@@ -35,6 +35,10 @@
           <template #icon><SettingOutlined /></template>
           <span>{{ $t('menu.settings') }}</span>
         </a-menu-item>
+        <a-menu-item key="/billing" @click="navigate('/billing')">
+          <template #icon><CreditCardOutlined /></template>
+          <span>{{ $t('menu.billing') }}</span>
+        </a-menu-item>
         <a-menu-item key="/profile" @click="navigate('/profile')">
           <template #icon><UserOutlined /></template>
           <span>{{ $t('menu.profile') }}</span>
@@ -65,6 +69,7 @@ import {
   AppstoreOutlined,
   CodeOutlined,
   SettingOutlined,
+  CreditCardOutlined,
   UserOutlined,
   LogoutOutlined,
 } from '@ant-design/icons-vue'
