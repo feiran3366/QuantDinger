@@ -62,6 +62,9 @@ yarn.lock
 backend_api_python/logs/
 backend_api_python/dist/
 
+# PyInstaller build output (project-level)
+/backend_dist/
+
 # MCP server build artifacts (PyPI release output, never committed)
 mcp_server/dist/
 mcp_server/build/
