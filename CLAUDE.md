@@ -61,6 +61,16 @@ node scripts/i18n-diff.js             # show missing translation keys per locale
 node scripts/i18n-fill-ai.js --all    # AI-translate all missing keys (needs ANTHROPIC_API_KEY)
 ```
 
+### Electron (desktop app packaging)
+
+```bash
+cd electron && pnpm install            # install Electron dependencies
+cd electron && pnpm run build          # TypeScript build
+cd electron && pnpm run dev            # dev mode (requires Flask running on :5000)
+./scripts/electron-dev.sh             # auto-start Flask + Electron
+cd electron && pnpm run dist:mac       # build macOS DMG
+```
+
 ## Architecture
 
 ### Stack
@@ -70,6 +80,7 @@ node scripts/i18n-fill-ai.js --all    # AI-translate all missing keys (needs ANT
 | Frontend | Vue 3 + Ant Design Vue 4 + ECharts + TypeScript | 8888 (nginx) |
 | Backend | Flask 3 + Gunicorn | 5000 |
 | Database | DuckDB (embedded, single-file) | — |
+| Desktop | Electron 33 + electron-builder | — |
 
 ### Backend structure (`backend_api_python/app/`)
 
