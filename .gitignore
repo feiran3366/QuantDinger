@@ -89,3 +89,4 @@ docker-compose.override.yml
 # ========================
 electron/dist/
 electron/node_modules/
+electron/resources/icon.icns

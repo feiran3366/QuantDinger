@@ -1,6 +1,7 @@
 {
   "name": "axiquant",
   "version": "1.0.0",
+  "author": "Axi Quant Team",
   "description": "Axi Quant \u2014 AI Trading Assistant",
   "main": "dist/main/main.js",
   "scripts": {
