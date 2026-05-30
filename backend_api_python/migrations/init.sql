@@ -489,6 +489,7 @@ CREATE TABLE IF NOT EXISTS qd_indicator_codes (
     source_language varchar(16) DEFAULT NULL,
     name_i18n        jsonb       DEFAULT NULL,
     description_i18n jsonb       DEFAULT NULL,
+    pinned int4 DEFAULT 0 NULL,
     CONSTRAINT qd_indicator_codes_pkey PRIMARY KEY (id),
    CONSTRAINT qd_indicator_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES qd_users(id) ON DELETE CASCADE
 

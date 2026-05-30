@@ -81,6 +81,8 @@ def _row_to_indicator(row: Dict[str, Any], user_id: int) -> Dict[str, Any]:
         "price": row.get("price") if row.get("price") is not None else 0,
         # VIP-free indicator flag (community publishing)
         "vip_free": 1 if (row.get("vip_free") or 0) else 0,
+        # Pinned indicator flag (watchlist pin)
+        "pinned": row.get("pinned") if row.get("pinned") is not None else 0,
         # Local mode: encryption is not supported; keep field for frontend compatibility (always 0).
         "is_encrypted": 0,
         "preview_image": row.get("preview_image") or "",
@@ -314,6 +316,7 @@ def _indicator_ai_text(key: str, lang: str = "zh-CN") -> str:
     texts = {
         "prompt_required": "提示词不能为空" if is_zh else "Prompt cannot be empty",
         "insufficient_credits": "积分不足，请充值后重试" if is_zh else "Insufficient credits. Please top up and try again.",
+        "llm_timeout": "AI模型响应超时，请重试或更换更快的模型" if is_zh else "LLM request timed out. Please try again or use a faster model.",
     }
     return texts.get(key, key)
 
@@ -482,16 +485,21 @@ def get_indicators():
                 cur.execute("ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS vip_free BOOLEAN DEFAULT FALSE")
             except Exception:
                 pass
+            # Best-effort schema upgrade for pinned indicators
+            try:
+                cur.execute("ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS pinned INTEGER DEFAULT 0")
+            except Exception:
+                pass
             # Get user's own indicators (both purchased and custom).
             cur.execute(
                 """
                 SELECT
                   id, user_id, is_buy, end_time, name, code, description,
-                  publish_to_community, pricing_type, price, is_encrypted, preview_image, vip_free,
+                  publish_to_community, pricing_type, price, is_encrypted, preview_image, vip_free, pinned,
                   createtime, updatetime, created_at, updated_at
                 FROM qd_indicator_codes
                 WHERE user_id = ?
-                ORDER BY id DESC
+                ORDER BY pinned DESC, id DESC
                 """,
                 (user_id,),
             )
@@ -535,6 +543,7 @@ def save_indicator():
         except Exception:
             price = 0.0
         preview_image = (data.get("previewImage") or data.get("preview_image") or "").strip()
+        pinned = int(data.get("pinned")) if data.get("pinned") is not None else None
 
         if not code or not str(code).strip():
             return jsonify({"code": 0, "msg": "code is required", "data": None}), 400
@@ -565,6 +574,8 @@ def save_indicator():
                 cur.execute("ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS source_language VARCHAR(16)")
                 cur.execute("ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS name_i18n JSONB")
                 cur.execute("ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS description_i18n JSONB")
+                # Pinned column for watchlist ordering
+                cur.execute("ALTER TABLE qd_indicator_codes ADD COLUMN IF NOT EXISTS pinned INTEGER DEFAULT 0")
             except Exception:
                 pass
             # 市场购买的副本不可改库中源码：应「另存为」新建 is_buy=0 的指标再编辑
@@ -645,13 +656,19 @@ def save_indicator():
                     """
                     INSERT INTO qd_indicator_codes
                       (user_id, is_buy, end_time, name, code, description,
-                       publish_to_community, pricing_type, price, preview_image, vip_free, review_status,
+                       publish_to_community, pricing_type, price, preview_image, vip_free, review_status, pinned,
                        createtime, updatetime, created_at, updated_at)
-                    VALUES (?, 0, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                    VALUES (?, 0, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
                     """,
-                    (user_id, name, code, description, publish_to_community, pricing_type, price, preview_image, vip_free, review_status, now, now),
+                    (user_id, name, code, description, publish_to_community, pricing_type, price, preview_image, vip_free, review_status, pinned or 0, now, now),
                 )
                 indicator_id = int(cur.lastrowid or 0)
+            # Update pinned status independently (works for both create and update)
+            if pinned is not None and indicator_id:
+                cur.execute(
+                    "UPDATE qd_indicator_codes SET pinned = ?, updated_at = NOW() WHERE id = ? AND user_id = ?",
+                    (pinned, indicator_id, user_id),
+                )
             db.commit()
             cur.close()
 
@@ -1051,25 +1068,54 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
         return header + body
 
     def _generate_code_via_llm() -> str:
-        """Use unified LLMService to support all configured providers (OpenRouter, OpenAI, Grok, etc.)."""
+        """Use LLM to generate indicator code. Reads config from qd_config DB first, falls back to env/LLMService."""
         from app.services.llm import LLMService
-        
-        llm = LLMService()
-        
-        # Get provider and model from env config (no frontend override)
-        current_provider = llm.provider
-        current_model = llm.get_code_generation_model()
-        current_api_key = llm.get_api_key()
-        base_url = llm.get_base_url()
-        
-        logger.info(f"AI Code Generation - Provider: {current_provider.value}, Model: {current_model}, Base URL: {base_url}, API Key configured: {bool(current_api_key)}")
-        
-        # Check if any LLM provider is configured
+        from app.utils.db_duckdb import DuckDBManager
+
+        def _read_config(key: str) -> str:
+            row = DuckDBManager.execute_one(
+                "SELECT value FROM qd_config WHERE key = ?", [key]
+            )
+            return (row.get("value", "") or "") if row else ""
+
+        # Read LLM config from qd_config (same source as AI Agent chat)
+        db_provider = _read_config("llm_provider")
+        db_model = _read_config("llm_model")
+        db_api_key_raw = _read_config("llm_api_key")
+        db_base_url = _read_config("llm_base_url")
+
+        # Decrypt API key if encrypted
+        db_api_key = db_api_key_raw
+        if db_api_key and not db_api_key.startswith("sk-"):
+            try:
+                from app.utils.credential_crypto import decrypt_credential_blob
+                decrypted = decrypt_credential_blob(db_api_key)
+                if decrypted:
+                    db_api_key = decrypted
+            except Exception:
+                pass
+
+        # Use DB config if available, otherwise fall back to LLMService (env/addon)
+        if db_api_key:
+            current_api_key = db_api_key
+            current_model = db_model or "gpt-4o"
+            base_url = db_base_url or "https://api.openai.com/v1"
+            current_provider_name = db_provider or "custom"
+            logger.info(f"AI Code Generation (DB config) - Provider: {current_provider_name}, Model: {current_model}, Base URL: {base_url}")
+        else:
+            llm = LLMService()
+            current_provider = llm.provider
+            current_model = llm.get_code_generation_model()
+            current_api_key = llm.get_api_key()
+            base_url = llm.get_base_url()
+            current_provider_name = current_provider.value
+            logger.info(f"AI Code Generation (env config) - Provider: {current_provider_name}, Model: {current_model}, Base URL: {base_url}, API Key configured: {bool(current_api_key)}")
+
         if not current_api_key:
             logger.warning("No LLM API key configured, using template code")
             return _template_code()
 
-        # Build user prompt (match PHP behavior)
+        # Build user prompt
         user_prompt = prompt
         if existing:
             user_prompt = (
@@ -1082,19 +1128,27 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
             )
 
         temperature = float(os.getenv("OPENROUTER_TEMPERATURE", "0.7") or 0.7)
-        
-        # Call LLM using the unified API (auto-selects provider based on LLM_PROVIDER env)
-        # use_json_mode=False because we want raw Python code output
-        content = llm.call_llm_api(
-            messages=[
+
+        # Call LLM via OpenAI-compatible API
+        url = f"{base_url.rstrip('/')}/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {current_api_key}",
+        }
+        payload = {
+            "model": current_model,
+            "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            model=current_model,
-            temperature=temperature,
-            use_json_mode=False  # Code generation doesn't need JSON mode
-        )
-        
+            "temperature": temperature,
+        }
+
+        resp = requests.post(url, json=payload, headers=headers, timeout=300)
+        resp.raise_for_status()
+        data = resp.json()
+        content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+
         # Clean up markdown code blocks if present
         content = content.strip()
         if content.startswith("```python"):
@@ -1103,7 +1157,7 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
             content = content[3:]
         if content.endswith("```"):
             content = content[:-3]
-        
+
         return content.strip() or _template_code()
 
     AUTO_FIX_HINT_CODES = {
@@ -1142,10 +1196,35 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
 
     def _repair_code_via_llm(bad_code: str, validation: Dict[str, Any]) -> str:
         from app.services.llm import LLMService
+        from app.utils.db_duckdb import DuckDBManager
 
-        llm = LLMService()
-        current_model = llm.get_code_generation_model()
-        current_api_key = llm.get_api_key()
+        def _read_config(key: str) -> str:
+            row = DuckDBManager.execute_one(
+                "SELECT value FROM qd_config WHERE key = ?", [key]
+            )
+            return (row.get("value", "") or "") if row else ""
+
+        db_api_key_raw = _read_config("llm_api_key")
+        db_api_key = db_api_key_raw
+        if db_api_key and not db_api_key.startswith("sk-"):
+            try:
+                from app.utils.credential_crypto import decrypt_credential_blob
+                decrypted = decrypt_credential_blob(db_api_key)
+                if decrypted:
+                    db_api_key = decrypted
+            except Exception:
+                pass
+
+        if db_api_key:
+            current_api_key = db_api_key
+            current_model = _read_config("llm_model") or "gpt-4o"
+            base_url = _read_config("llm_base_url") or "https://api.openai.com/v1"
+        else:
+            llm = LLMService()
+            current_model = llm.get_code_generation_model()
+            current_api_key = llm.get_api_key()
+            base_url = llm.get_base_url()
+
         if not current_api_key:
             return bad_code
 
@@ -1173,15 +1252,24 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
             "- Return Python only, no markdown, no explanation."
         )
 
-        content = llm.call_llm_api(
-            messages=[
+        url = f"{base_url.rstrip('/')}/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {current_api_key}",
+        }
+        payload = {
+            "model": current_model,
+            "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": repair_prompt},
             ],
-            model=current_model,
-            temperature=0.2,
-            use_json_mode=False,
-        )
+            "temperature": 0.2,
+        }
+
+        resp = requests.post(url, json=payload, headers=headers, timeout=300)
+        resp.raise_for_status()
+        data = resp.json()
+        content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
 
         content = (content or "").strip()
         if content.startswith("```python"):
@@ -1195,9 +1283,12 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
     def _generate_final_code() -> tuple[str, Dict[str, Any]]:
         try:
             code_text = _generate_code_via_llm()
+        except requests.exceptions.Timeout as e:
+            logger.error(f"ai_generate LLM timed out: {e}")
+            raise RuntimeError(_indicator_ai_text("llm_timeout", lang))
         except Exception as e:
-            logger.error(f"ai_generate LLM failed, fallback to template. Error: {type(e).__name__}: {e}")
-            code_text = _template_code()
+            logger.error(f"ai_generate LLM failed: {type(e).__name__}: {e}")
+            raise RuntimeError(f"LLM call failed: {e}")
 
         validation = _validate_indicator_code_internal(code_text)
         if not _needs_auto_fix(validation):
@@ -1309,7 +1400,13 @@ Return **only** valid Python source: **no** markdown fences, **no** ` ``` `, **n
             yield "data: [DONE]\n\n"
             return
 
-        code_text, debug_info = _generate_final_code()
+        code_text, debug_info = None, None
+        try:
+            code_text, debug_info = _generate_final_code()
+        except RuntimeError as e:
+            yield "data: " + json.dumps({"error": str(e)}, ensure_ascii=False) + "\n\n"
+            yield "data: [DONE]\n\n"
+            return
 
         yield "data: " + json.dumps({"debug": debug_info}, ensure_ascii=False) + "\n\n"
 

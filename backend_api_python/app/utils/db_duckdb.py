@@ -5,6 +5,7 @@ existing route SQL works after %s -> ? placeholder conversion only.
 DuckDB-specific adjustments: SERIAL -> INTEGER PRIMARY KEY, JSONB -> VARCHAR,
 DECIMAL -> DOUBLE, etc.
 """
+import time
 import duckdb
 from app.utils.paths import ensure_data_dirs, get_db_path
 
@@ -80,8 +81,9 @@ SCHEMA_SQL: list[str] = [
         created_at      TIMESTAMP DEFAULT current_timestamp
     )""",
     # ── 1.7. Login Attempts ──
+    "CREATE SEQUENCE IF NOT EXISTS qd_login_attempts_id_seq START 1",
     """CREATE TABLE IF NOT EXISTS qd_login_attempts (
-        id              INTEGER PRIMARY KEY,
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_login_attempts_id_seq'),
         identifier      VARCHAR NOT NULL,
         identifier_type VARCHAR NOT NULL,
         attempt_time    TIMESTAMP DEFAULT current_timestamp,
@@ -104,8 +106,9 @@ SCHEMA_SQL: list[str] = [
         updated_at      TIMESTAMP DEFAULT current_timestamp
     )""",
     # ── 1.9. Security Logs ──
+    "CREATE SEQUENCE IF NOT EXISTS qd_security_logs_id_seq START 1",
     """CREATE TABLE IF NOT EXISTS qd_security_logs (
-        id              INTEGER PRIMARY KEY,
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_security_logs_id_seq'),
         user_id         INTEGER,
         action          VARCHAR NOT NULL,
         ip_address      VARCHAR,
@@ -227,8 +230,9 @@ SCHEMA_SQL: list[str] = [
         timestamp       TIMESTAMP DEFAULT current_timestamp
     )""",
     # ── 7. Indicator Codes ──
+    "CREATE SEQUENCE IF NOT EXISTS qd_indicator_codes_id_seq START 1",
     """CREATE TABLE IF NOT EXISTS qd_indicator_codes (
-        id              INTEGER PRIMARY KEY,
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_indicator_codes_id_seq'),
         user_id         INTEGER NOT NULL DEFAULT 1,
         is_buy          INTEGER DEFAULT 0,
         end_time        BIGINT DEFAULT 1,
@@ -256,17 +260,20 @@ SCHEMA_SQL: list[str] = [
         source_indicator_id INTEGER,
         source_language  VARCHAR,
         name_i18n       VARCHAR,
-        description_i18n VARCHAR
+        description_i18n VARCHAR,
+        pinned          INTEGER DEFAULT 0
     )""",
     # ── 10. Watchlist ──
+    "CREATE SEQUENCE IF NOT EXISTS qd_watchlist_id_seq START 1",
     """CREATE TABLE IF NOT EXISTS qd_watchlist (
-        id              INTEGER PRIMARY KEY,
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_watchlist_id_seq'),
         user_id         INTEGER DEFAULT 1,
         market          VARCHAR NOT NULL,
         symbol          VARCHAR NOT NULL,
         name            VARCHAR DEFAULT '',
         created_at      TIMESTAMP DEFAULT current_timestamp,
-        updated_at      TIMESTAMP DEFAULT current_timestamp
+        updated_at      TIMESTAMP DEFAULT current_timestamp,
+        UNIQUE(user_id, market, symbol)
     )""",
     # ── 11. Analysis Tasks ──
     """CREATE TABLE IF NOT EXISTS qd_analysis_tasks (
@@ -399,8 +406,9 @@ SCHEMA_SQL: list[str] = [
         updated_at      TIMESTAMP DEFAULT current_timestamp
     )""",
     # ── 17. Market Symbols ──
+    "CREATE SEQUENCE IF NOT EXISTS qd_market_symbols_id_seq START 1",
     """CREATE TABLE IF NOT EXISTS qd_market_symbols (
-        id              INTEGER PRIMARY KEY,
+        id              INTEGER PRIMARY KEY DEFAULT nextval('qd_market_symbols_id_seq'),
         market          VARCHAR NOT NULL,
         symbol          VARCHAR NOT NULL,
         name            VARCHAR DEFAULT '',
@@ -409,7 +417,8 @@ SCHEMA_SQL: list[str] = [
         is_active       INTEGER DEFAULT 1,
         is_hot          INTEGER DEFAULT 0,
         sort_order      INTEGER DEFAULT 0,
-        created_at      TIMESTAMP DEFAULT current_timestamp
+        created_at      TIMESTAMP DEFAULT current_timestamp,
+        UNIQUE(market, symbol)
     )""",
     # ── 19.5. Analysis Memory ──
     """CREATE TABLE IF NOT EXISTS qd_analysis_memory (
@@ -653,42 +662,68 @@ class DuckDBManager:
         return duckdb.connect(cls._db_path)
 
     @classmethod
-    def execute(cls, sql: str, params: list | None = None) -> list[tuple]:
-        """执行查询并返回所有行 (fetchall)。"""
+    def execute(cls, sql: str, params: list | None = None) -> list[dict]:
+        """执行查询并返回所有行 (fetchall) as dicts."""
         conn = cls.connect()
         try:
             if params is not None:
-                result = conn.execute(sql, params).fetchall()
+                res = conn.execute(sql, params)
             else:
-                result = conn.execute(sql).fetchall()
-            return result
+                res = conn.execute(sql)
+            rows = res.fetchall()
+            desc = res.description
+            if desc and rows:
+                col_names = [col[0] for col in desc]
+                return [dict(zip(col_names, row)) for row in rows]
+            return rows
         finally:
             conn.close()
 
     @classmethod
-    def execute_one(cls, sql: str, params: list | None = None) -> tuple | None:
-        """执行查询并返回单行 (fetchone)。"""
+    def execute_one(cls, sql: str, params: list | None = None) -> dict | None:
+        """执行查询并返回单行 (fetchone) as dict."""
         conn = cls.connect()
         try:
             if params is not None:
-                result = conn.execute(sql, params).fetchone()
+                res = conn.execute(sql, params)
             else:
-                result = conn.execute(sql).fetchone()
-            return result
+                res = conn.execute(sql)
+            row = res.fetchone()
+            if row is None:
+                return None
+            desc = res.description
+            if desc:
+                col_names = [col[0] for col in desc]
+                return dict(zip(col_names, row))
+            return row
         finally:
             conn.close()
 
     @classmethod
-    def execute_insert(cls, sql: str, params: list | None = None) -> None:
-        """执行写入操作 (INSERT/UPDATE/DELETE) 不返回结果。"""
-        conn = cls.connect()
-        try:
-            if params is not None:
-                conn.execute(sql, params)
-            else:
-                conn.execute(sql)
-        finally:
-            conn.close()
+    def execute_insert(cls, sql: str, params: list | None = None, _max_retries: int = 3) -> None:
+        """执行写入操作 (INSERT/UPDATE/DELETE) 不返回结果。
+
+        DuckDB is single-writer, so concurrent writes can produce
+        "Conflict on update!" errors. This method retries with a
+        small exponential back-off to survive transient conflicts.
+        """
+        for attempt in range(_max_retries):
+            conn = cls.connect()
+            try:
+                if params is not None:
+                    conn.execute(sql, params)
+                else:
+                    conn.execute(sql)
+                return
+            except duckdb.Error as exc:
+                err_msg = str(exc)
+                if "Conflict" in err_msg and attempt < _max_retries - 1:
+                    conn.close()
+                    time.sleep(0.05 * (2 ** attempt))
+                    continue
+                raise
+            finally:
+                conn.close()
 
     @classmethod
     def init_schema(cls) -> None:
@@ -730,3 +765,40 @@ class DuckDBManager:
                     "INSERT INTO qd_config (key, value, category) VALUES (?, ?, ?)",
                     [key, value, category]
                 )
+
+        # Migrate existing tables: ensure id columns have sequence defaults
+        _seq_migrations = [
+            ('qd_indicator_codes_id_seq', 'qd_indicator_codes'),
+            ('qd_watchlist_id_seq', 'qd_watchlist'),
+            ('qd_market_symbols_id_seq', 'qd_market_symbols'),
+        ]
+        for seq_name, table_name in _seq_migrations:
+            try:
+                cls.execute_insert(f"CREATE SEQUENCE IF NOT EXISTS {seq_name} START 1")
+                max_id = cls.execute_one(f"SELECT COALESCE(MAX(id), 0) AS m FROM {table_name}")
+                if max_id and max_id['m'] > 0:
+                    cls.execute_insert(f"DROP SEQUENCE IF EXISTS {seq_name}")
+                    cls.execute_insert(f"CREATE SEQUENCE {seq_name} START {max_id['m'] + 1}")
+                cls.execute_insert(
+                    f"ALTER TABLE {table_name} ALTER COLUMN id SET DEFAULT nextval('{seq_name}')"
+                )
+            except Exception:
+                pass
+
+        # Ensure unique constraint on watchlist
+        try:
+            cls.execute_insert(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_watchlist_user_market_symbol "
+                "ON qd_watchlist (user_id, market, symbol)"
+            )
+        except Exception:
+            pass
+
+        # Ensure unique constraint on market_symbols
+        try:
+            cls.execute_insert(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_market_symbols_market_symbol "
+                "ON qd_market_symbols (market, symbol)"
+            )
+        except Exception:
+            pass
