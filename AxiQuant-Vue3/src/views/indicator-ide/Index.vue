@@ -41,6 +41,7 @@
             :code-quality-hints="editor.codeQualityHints.value"
             :ai-debug-summary="editor.aiDebugSummary.value"
             @update:code="editor.updateCode"
+            @update:indicator-name="editor.updateName"
             @save="editor.saveIndicator"
             @delete="handleDelete"
             @create="editor.handleNewIndicator"

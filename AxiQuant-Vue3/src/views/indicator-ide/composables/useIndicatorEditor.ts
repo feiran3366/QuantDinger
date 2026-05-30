@@ -65,6 +65,11 @@ export function useIndicatorEditor() {
     codeDirty.value = true
   }
 
+  function updateName(name: string) {
+    currentName.value = name
+    codeDirty.value = true
+  }
+
   async function saveIndicator() {
     if (!currentName.value.trim()) {
       message.warning(t('indicatorIde.indicatorName'))
@@ -250,6 +255,7 @@ export function useIndicatorEditor() {
     selectIndicator,
     handleNewIndicator,
     updateCode,
+    updateName,
     saveIndicator,
     saveAsNew,
     deleteIndicator,
