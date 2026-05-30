@@ -271,6 +271,7 @@ SCHEMA_SQL: list[str] = [
         market          VARCHAR NOT NULL,
         symbol          VARCHAR NOT NULL,
         name            VARCHAR DEFAULT '',
+        pinned          INTEGER DEFAULT 0,
         created_at      TIMESTAMP DEFAULT current_timestamp,
         updated_at      TIMESTAMP DEFAULT current_timestamp,
         UNIQUE(user_id, market, symbol)

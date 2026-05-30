@@ -140,6 +140,15 @@ def _normalize_symbol(symbol: str) -> str:
 
 def _ensure_watchlist_table():
     # Table is created by db schema init; this is only a sanity hook.
+    # Add pinned column if upgrading from an older schema that lacked it.
+    try:
+        with get_db_connection() as db:
+            cur = db.cursor()
+            cur.execute("ALTER TABLE qd_watchlist ADD COLUMN IF NOT EXISTS pinned INTEGER DEFAULT 0")
+            db.commit()
+            cur.close()
+    except Exception:
+        pass
     return True
 
 @market_bp.route('/config', methods=['GET'])
@@ -266,23 +275,108 @@ def get_menu_footer_config():
 def search_symbols():
     """
     Lightweight symbol search.
-    DB seed first; for Crypto, falls back to exchange market list when DB yields few results.
+    DB seed first; falls back to Tencent smartbox for stock markets when DB yields few results.
     """
     try:
         market = (request.args.get('market') or '').strip()
-        keyword = (request.args.get('keyword') or '').strip().upper()
+        keyword = (request.args.get('keyword') or '').strip()
         limit = int(request.args.get('limit') or 20)
 
         if not market or not keyword:
             return jsonify({'code': 1, 'msg': 'success', 'data': []})
 
-        out = seed_search_symbols(market=market, keyword=keyword, limit=limit)
+        out = seed_search_symbols(market=market, keyword=keyword.upper(), limit=limit)
 
-        return jsonify({'code': 1, 'msg': 'success', 'data': out})
+        if len(out) < limit and market in ('CNStock', 'HKStock', 'USStock'):
+            remote = _tencent_smartbox_search(keyword, market, limit - len(out))
+            existing_symbols = {r['symbol'] for r in out}
+            for item in remote:
+                if item['symbol'] not in existing_symbols:
+                    out.append(item)
+                    existing_symbols.add(item['symbol'])
+                    _persist_search_result(item)
+
+        return jsonify({'code': 1, 'msg': 'success', 'data': out[:limit]})
     except Exception as e:
         logger.error(f"search_symbols failed: {str(e)}")
         logger.error(traceback.format_exc())
         return jsonify({'code': 0, 'msg': str(e), 'data': []}), 500
+
+
+def _tencent_smartbox_search(keyword: str, market: str, limit: int = 20):
+    """Query Tencent smartbox API for stock symbol search."""
+    import requests as http_requests
+    from urllib.parse import quote
+
+    try:
+        encoded_kw = quote(keyword)
+        url = f"https://smartbox.gtimg.cn/s3/?t=all&q={encoded_kw}"
+        resp = http_requests.get(url, timeout=5)
+        text = resp.content.decode('unicode_escape')
+
+        match = re.search(r'v_hint="(.*?)"', text)
+        if not match:
+            return []
+
+        raw = match.group(1)
+        if not raw:
+            return []
+
+        results = []
+        entries = raw.split('^')
+
+        for entry in entries:
+            parts = entry.split('~')
+            if len(parts) < 5:
+                continue
+            prefix, code, name, _pinyin, stype = parts[0], parts[1], parts[2], parts[3], parts[4]
+
+            if market == 'CNStock':
+                if stype != 'GP-A':
+                    continue
+                if prefix not in ('sh', 'sz'):
+                    continue
+            elif market == 'HKStock':
+                if prefix != 'hk':
+                    continue
+            elif market == 'USStock':
+                if prefix != 'us':
+                    continue
+                if '.' in code:
+                    code = code.split('.')[0]
+                code = code.upper()
+            else:
+                continue
+
+            results.append({
+                'market': market,
+                'symbol': code,
+                'name': name,
+            })
+            if len(results) >= limit:
+                break
+
+        return results
+    except Exception as e:
+        logger.error(f"Tencent smartbox search failed: {e}")
+        return []
+
+
+def _persist_search_result(item: dict):
+    """Persist a search result to qd_market_symbols for future lookups."""
+    try:
+        with get_db_connection() as db:
+            cur = db.cursor()
+            cur.execute(
+                """INSERT INTO qd_market_symbols (market, symbol, name, is_active, is_hot, sort_order)
+                   VALUES (?, ?, ?, 1, 0, 0)
+                   ON CONFLICT (market, symbol) DO UPDATE SET name = EXCLUDED.name""",
+                (item['market'], item['symbol'], item['name'])
+            )
+            db.commit()
+            cur.close()
+    except Exception:
+        pass
 
 
 
@@ -308,7 +402,7 @@ def get_watchlist():
         with get_db_connection() as db:
             cur = db.cursor()
             cur.execute(
-                "SELECT id, market, symbol, name FROM qd_watchlist WHERE user_id = ? ORDER BY id DESC",
+                "SELECT id, market, symbol, name, pinned FROM qd_watchlist WHERE user_id = ? ORDER BY pinned DESC, id DESC",
                 (user_id,)
             )
             rows = cur.fetchall() or []
@@ -490,6 +584,36 @@ def remove_watchlist():
     except Exception as e:
         logger.error(f"remove_watchlist failed: {str(e)}")
         logger.error(traceback.format_exc())
+        return jsonify({'code': 0, 'msg': str(e), 'data': None}), 500
+
+
+@market_bp.route('/watchlist/pin', methods=['POST'])
+@login_required
+def pin_watchlist():
+    """Pin or unpin a watchlist symbol."""
+    try:
+        user_id = g.user_id
+        data = request.get_json() or {}
+        market = (data.get('market') or '').strip()
+        symbol = _normalize_symbol(data.get('symbol'))
+        pinned = int(data.get('pinned', 0))
+
+        if not market or not symbol:
+            return jsonify({'code': 0, 'msg': 'Missing market or symbol', 'data': None}), 400
+
+        _ensure_watchlist_table()
+        with get_db_connection() as db:
+            cur = db.cursor()
+            cur.execute(
+                "UPDATE qd_watchlist SET pinned = ?, updated_at = NOW() WHERE user_id = ? AND market = ? AND symbol = ?",
+                (pinned, user_id, market, symbol),
+            )
+            db.commit()
+            cur.close()
+
+        return jsonify({'code': 1, 'msg': 'success', 'data': None})
+    except Exception as e:
+        logger.error(f"pin_watchlist failed: {str(e)}")
         return jsonify({'code': 0, 'msg': str(e), 'data': None}), 500
 
 

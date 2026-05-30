@@ -509,6 +509,7 @@ CREATE TABLE IF NOT EXISTS qd_watchlist (
     market VARCHAR(50) NOT NULL,
     symbol VARCHAR(50) NOT NULL,
     name VARCHAR(100) DEFAULT '',
+    pinned INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW(),
     UNIQUE(user_id, market, symbol)
