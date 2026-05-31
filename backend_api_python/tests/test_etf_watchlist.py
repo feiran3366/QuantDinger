@@ -40,3 +40,10 @@ def test_normalize_cn_suffixed_codes():
     assert normalize_cn_code("510300.SH") == "SH510300"
     assert normalize_cn_code("510300.SS") == "SH510300"
     assert normalize_cn_code("159915.SZ") == "SZ159915"
+
+
+def test_normalize_cn_edge_cases():
+    """Empty/None/invalid inputs return unchanged."""
+    assert normalize_cn_code("") == ""
+    assert normalize_cn_code(None) == ""
+    assert normalize_cn_code("ABC") == "ABC"
