@@ -332,7 +332,7 @@ def _tencent_smartbox_search(keyword: str, market: str, limit: int = 20):
             prefix, code, name, _pinyin, stype = parts[0], parts[1], parts[2], parts[3], parts[4]
 
             if market == 'CNStock':
-                if stype != 'GP-A':
+                if stype not in ('GP-A', 'ETF'):
                     continue
                 if prefix not in ('sh', 'sz'):
                     continue
@@ -352,6 +352,7 @@ def _tencent_smartbox_search(keyword: str, market: str, limit: int = 20):
                 'market': market,
                 'symbol': code,
                 'name': name,
+                'stype': stype,  # 'GP-A', 'ETF', etc. — used by frontend for type badge
             })
             if len(results) >= limit:
                 break
@@ -363,15 +364,20 @@ def _tencent_smartbox_search(keyword: str, market: str, limit: int = 20):
 
 
 def _persist_search_result(item: dict):
-    """Persist a search result to qd_market_symbols for future lookups."""
+    """Persist a search result to qd_market_symbols for future lookups.
+
+    Stores the stype (e.g. 'GP-A', 'ETF') in the exchange column so
+    subsequent seed lookups can return it to the frontend.
+    """
     try:
+        exchange = item.get('stype') or ''
         with get_db_connection() as db:
             cur = db.cursor()
             cur.execute(
-                """INSERT INTO qd_market_symbols (market, symbol, name, is_active, is_hot, sort_order)
-                   VALUES (?, ?, ?, 1, 0, 0)
-                   ON CONFLICT (market, symbol) DO UPDATE SET name = EXCLUDED.name""",
-                (item['market'], item['symbol'], item['name'])
+                """INSERT INTO qd_market_symbols (market, symbol, name, exchange, is_active, is_hot, sort_order)
+                   VALUES (?, ?, ?, ?, 1, 0, 0)
+                   ON CONFLICT (market, symbol) DO UPDATE SET name = EXCLUDED.name, exchange = COALESCE(exchange, EXCLUDED.exchange)""",
+                (item['market'], item['symbol'], item['name'], exchange)
             )
             db.commit()
             cur.close()

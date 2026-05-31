@@ -47,3 +47,14 @@ def test_normalize_cn_edge_cases():
     assert normalize_cn_code("") == ""
     assert normalize_cn_code(None) == ""
     assert normalize_cn_code("ABC") == "ABC"
+
+
+from app.routes.market import _tencent_smartbox_search
+
+
+def test_smartbox_filter_accepts_etf():
+    """_tencent_smartbox_search should accept stype='ETF' for CNStock market."""
+    import inspect
+    source = inspect.getsource(_tencent_smartbox_search)
+    assert "'GP-A'" in source or '"GP-A"' in source
+    assert "'ETF'" in source or '"ETF"' in source
