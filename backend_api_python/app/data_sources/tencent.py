@@ -23,10 +23,12 @@ logger = get_logger(__name__)
 
 def normalize_cn_code(symbol: str) -> str:
     """
-    Normalize A-share symbol to Tencent code: sh600519 / sz000001.
+    Normalize A-share/ETF symbol to Tencent code: sh600519 / sz000001 / sh510300 / sz159915.
     Accepts:
-    - 600519 / 600519.SH / 600519.SS
-    - 000001 / 000001.SZ
+    - 600519 / 600519.SH / 600519.SS  (Shanghai A-share)
+    - 000001 / 000001.SZ              (Shenzhen A-share)
+    - 510300 / 510300.SH              (Shanghai ETF)
+    - 159915 / 159915.SZ              (Shenzhen ETF)
     """
     s = (symbol or "").strip().upper()
     if not s:
@@ -42,7 +44,11 @@ def normalize_cn_code(symbol: str) -> str:
         return f"SZ{s}"
 
     if s.isdigit() and len(s) == 6:
-        return ("SH" + s) if s.startswith("6") else ("SZ" + s)
+        # 6xxxxx: Shanghai A-share, 5xxxxx: Shanghai ETF → SH
+        # 0xxxxx/3xxxxx: Shenzhen A-share, 1xxxxx: Shenzhen ETF → SZ
+        if s.startswith(("6", "5")):
+            return "SH" + s
+        return "SZ" + s
 
     return s
 
