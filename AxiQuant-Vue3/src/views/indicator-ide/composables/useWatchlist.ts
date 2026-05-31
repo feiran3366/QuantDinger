@@ -37,9 +37,14 @@ export function useWatchlist() {
     symbol.value = s
   }
 
-  function marketLabel(m: string): string {
+  function isCnEtf(symbol: string): boolean {
+    const s = (symbol || '').trim()
+    return /^\d{6}$/.test(s) && (s.startsWith('5') || s.startsWith('1'))
+  }
+
+  function marketLabel(m: string, symbol?: string): string {
     switch (m) {
-      case 'CNStock': return 'A'
+      case 'CNStock': return (symbol && isCnEtf(symbol)) ? 'ETF' : 'A'
       case 'HKStock': return 'HK'
       case 'USStock': return 'US'
       default: return m.toUpperCase()
@@ -94,6 +99,7 @@ export function useWatchlist() {
     loadWatchlist,
     selectWatchlistItem,
     marketLabel,
+    isCnEtf,
     addToWatchlist,
     removeFromWatchlist,
     pinWatchlistItem,

@@ -124,7 +124,7 @@
                           :value="`${w.market}:${w.symbol}`"
                           :label="`${w.symbol} ${w.name || ''}`"
                         >
-                          <span class="wl-opt-tag" :class="'wl-mkt-' + w.market">{{ wl.marketLabel(w.market) }}</span>
+                          <span class="wl-opt-tag" :class="wl.isCnEtf(w.symbol) ? 'wl-mkt-ETF' : 'wl-mkt-' + w.market">{{ wl.marketLabel(w.market, w.symbol) }}</span>
                           <strong>{{ w.symbol }}</strong>
                           <span v-if="w.name" class="wl-opt-name">{{ w.name }}</span>
                         </a-select-option>
@@ -759,6 +759,7 @@ watch(leftTab, (val) => {
 .wl-mkt-a_stock { background: var(--color-primary); color: #000; }
 .wl-mkt-hk_stock { background: #ef4444; color: #fff; }
 .wl-mkt-us_stock { background: #3b82f6; color: #fff; }
+.wl-mkt-ETF { background: #10b981; color: #fff; }
 
 .wl-opt-name {
   margin-left: 6px;
