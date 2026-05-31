@@ -32,8 +32,8 @@
           >
             <template #icon><PushpinFilled /></template>
           </a-button>
-          <span class="wl-market-tag" :class="'wl-mkt-' + item.market">
-            {{ marketLabel(item.market) }}
+          <span class="wl-market-tag" :class="isCnEtf(item.symbol) ? 'wl-mkt-ETF' : 'wl-mkt-' + item.market">
+            {{ marketLabel(item.market, item.symbol) }}
           </span>
           <span class="wl-symbol">{{ item.symbol }}</span>
           <span class="wl-name">{{ item.name || '' }}</span>
@@ -66,8 +66,8 @@
           >
             <template #icon><PushpinOutlined /></template>
           </a-button>
-          <span class="wl-market-tag" :class="'wl-mkt-' + item.market">
-            {{ marketLabel(item.market) }}
+          <span class="wl-market-tag" :class="isCnEtf(item.symbol) ? 'wl-mkt-ETF' : 'wl-mkt-' + item.market">
+            {{ marketLabel(item.market, item.symbol) }}
           </span>
           <span class="wl-symbol">{{ item.symbol }}</span>
           <span class="wl-name">{{ item.name || '' }}</span>
@@ -120,9 +120,14 @@ const { t } = useI18n()
 
 const searchQuery = ref('')
 
-function marketLabel(m: string): string {
+function isCnEtf(symbol: string): boolean {
+  const s = (symbol || '').trim()
+  return /^\d{6}$/.test(s) && (s.startsWith('5') || s.startsWith('1'))
+}
+
+function marketLabel(m: string, symbol?: string): string {
   switch (m) {
-    case 'CNStock': return 'A'
+    case 'CNStock': return (symbol && isCnEtf(symbol)) ? t('indicatorIde.marketETF') : 'A'
     case 'HKStock': return 'HK'
     case 'USStock': return 'US'
     default: return m.toUpperCase()
@@ -202,6 +207,7 @@ const unpinnedItems = computed(() =>
 .wl-mkt-CNStock { background: #F59E0B; color: #000; }
 .wl-mkt-HKStock { background: #ef4444; color: #fff; }
 .wl-mkt-USStock { background: #3b82f6; color: #fff; }
+.wl-mkt-ETF { background: #10b981; color: #fff; }
 
 .wl-symbol {
   font-weight: 600;
