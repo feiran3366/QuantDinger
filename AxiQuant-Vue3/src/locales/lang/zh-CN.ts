@@ -389,6 +389,7 @@ export default {
     marketAStock: 'A 股',
     marketHKStock: '港股',
     marketUSStock: '美股',
+    marketETF: '基金',
     datePreset1M: '1月',
     datePreset3M: '3月',
     datePreset6M: '6月',

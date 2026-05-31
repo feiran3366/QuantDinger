@@ -389,6 +389,7 @@ export default {
     marketAStock: 'A-Stock',
     marketHKStock: 'HK Stock',
     marketUSStock: 'US Stock',
+    marketETF: 'ETF',
     datePreset1M: '1M',
     datePreset3M: '3M',
     datePreset6M: '6M',
