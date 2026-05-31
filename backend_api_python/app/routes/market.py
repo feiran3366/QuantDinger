@@ -376,13 +376,13 @@ def _persist_search_result(item: dict):
             cur.execute(
                 """INSERT INTO qd_market_symbols (market, symbol, name, exchange, is_active, is_hot, sort_order)
                    VALUES (?, ?, ?, ?, 1, 0, 0)
-                   ON CONFLICT (market, symbol) DO UPDATE SET name = EXCLUDED.name, exchange = COALESCE(exchange, EXCLUDED.exchange)""",
+                   ON CONFLICT (market, symbol) DO UPDATE SET name = EXCLUDED.name, exchange = COALESCE(NULLIF(exchange, ''), EXCLUDED.exchange)""",
                 (item['market'], item['symbol'], item['name'], exchange)
             )
             db.commit()
             cur.close()
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("persist search result failed for %s:%s: %s", item.get('market'), item.get('symbol'), e)
 
 
 

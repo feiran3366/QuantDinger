@@ -43,7 +43,7 @@ def get_hot_symbols(market: str, limit: int = 10) -> List[Dict]:
             cur = db.cursor()
             cur.execute(
                 """
-                SELECT market, symbol, name FROM qd_market_symbols
+                SELECT market, symbol, name, exchange FROM qd_market_symbols
                 WHERE market = ? AND is_active = 1 AND is_hot = 1
                 ORDER BY sort_order DESC
                 LIMIT ?
@@ -52,7 +52,7 @@ def get_hot_symbols(market: str, limit: int = 10) -> List[Dict]:
             )
             rows = cur.fetchall() or []
             cur.close()
-            return [{'market': r['market'], 'symbol': r['symbol'], 'name': r.get('name') or ''} for r in rows]
+            return [{'market': r['market'], 'symbol': r['symbol'], 'name': r.get('name') or '', 'stype': r.get('exchange') or ''} for r in rows]
     except Exception as e:
         logger.debug(f"get_hot_symbols from DB failed: {e}")
         return []
