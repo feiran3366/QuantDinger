@@ -66,11 +66,11 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
 
 RUN mkdir -p logs data/memory
 
-EXPOSE 5000
+EXPOSE 5888
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHON_API_HOST=0.0.0.0
-ENV PYTHON_API_PORT=5000
+ENV PYTHON_API_PORT=5888
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["gunicorn", "-c", "gunicorn_config.py", "run:app"]

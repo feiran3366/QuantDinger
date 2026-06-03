@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Dict, List, Any, Optional
 
 from app.data_sources.base import BaseDataSource
@@ -79,7 +80,14 @@ class HKStockDataSource(BaseDataSource):
         if tf in ("1D", "1W"):
             tf_map = {"1D": "day", "1W": "week"}
             period = tf_map.get(tf, "day")
-            raw_rows = fetch_kline(code, period=period, count=lim, adj="qfq")
+            # Convert before_time (Unix seconds) to YYYY-MM-DD for Tencent fqkline.
+            end_date = ""
+            if before_time:
+                try:
+                    end_date = datetime.fromtimestamp(int(before_time)).strftime("%Y-%m-%d")
+                except (OSError, ValueError, OverflowError):
+                    end_date = ""
+            raw_rows = fetch_kline(code, period=period, count=lim, adj="qfq", end_date=end_date)
             out = tencent_kline_rows_to_dicts(raw_rows)
             if out:
                 return self.filter_and_limit(

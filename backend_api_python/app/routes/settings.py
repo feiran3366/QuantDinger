@@ -566,8 +566,8 @@ CONFIG_SCHEMA = {
                 'key': 'SEARCH_PROVIDER',
                 'label': 'Search Provider',
                 'type': 'select',
-                'options': ['tavily', 'google', 'bing', 'none'],
-                'default': 'google',
+                'options': ['tinyfish', 'tavily', 'google', 'bing', 'none'],
+                'default': 'tinyfish',
                 'description': 'News / web search provider used by AI analysis. Configure both LLM and search to get full AI analysis results'
             },
             {
@@ -576,6 +576,15 @@ CONFIG_SCHEMA = {
                 'type': 'number',
                 'default': '10',
                 'description': 'Maximum number of search/news results returned per AI analysis request'
+            },
+            {
+                'key': 'TINYFISH_API_KEY',
+                'label': 'TinyFish API Key',
+                'type': 'password',
+                'required': False,
+                'link': 'https://agent.tinyfish.ai/api-keys',
+                'link_text': 'settings.link.getApiKey',
+                'description': 'TinyFish API key for web search and URL content extraction (used by AI agent). Also powers the read_url tool'
             },
             {
                 'key': 'TAVILY_API_KEYS',
@@ -1666,7 +1675,7 @@ def get_agent_llm_config():
             "SELECT value FROM qd_config WHERE key = ?",
             [key]
         )
-        value = row[0] if row else ''
+        value = row.get('value', '') if row else ''
         # Mask API keys for security
         if key == 'llm_api_key' and value:
             value = value[:8] + '...' + value[-4:] if len(value) > 12 else '***'
@@ -1680,6 +1689,7 @@ def get_agent_llm_config():
 
 
 @settings_bp.route('/llm-config', methods=['POST'])
+@login_required
 @admin_required
 def update_agent_llm_config():
     """Update Agent LLM provider/model/API key in DuckDB qd_config.
@@ -1740,53 +1750,29 @@ def test_agent_llm():
 
     try:
         from app.services.agent.providers.chat import ChatLLM
-
-        # Set env vars for the test — ChatLLM/build_llm reads LANGCHAIN_* env vars
-        import os
         import time
 
-        provider = data.get('llm_provider', 'deepseek')
-        model = data.get('llm_model', 'deepseek-chat')
-
-        # Map provider to its API key env var
-        env_key_map = {
-            'openai': 'OPENAI_API_KEY',
-            'deepseek': 'DEEPSEEK_API_KEY',
-            'dashscope': 'DASHSCOPE_API_KEY',
-            'qwen': 'DASHSCOPE_API_KEY',
-            'ollama': '',
-        }
-        env_url_map = {
-            'openai': 'OPENAI_BASE_URL',
-            'deepseek': 'DEEPSEEK_BASE_URL',
-            'dashscope': 'DASHSCOPE_BASE_URL',
-            'qwen': 'DASHSCOPE_BASE_URL',
-            'ollama': 'OLLAMA_BASE_URL',
-        }
+        provider = data.get('llm_provider', '')
+        model = data.get('llm_model', '')
 
         api_key = data.get('llm_api_key', '')
         if api_key:
-            # Decrypt if it's an encrypted blob from qd_config
             try:
                 from app.utils.credential_crypto import decrypt_credential_blob
-                api_key = decrypt_credential_blob(api_key)
+                decrypted = decrypt_credential_blob(api_key)
+                if decrypted:
+                    api_key = decrypted
             except Exception:
-                pass  # Not encrypted or decryption failed — use as-is
-            env_key = env_key_map.get(provider, f'{provider.upper()}_API_KEY')
-            if env_key:
-                os.environ[env_key] = api_key
+                pass
 
         base_url = data.get('llm_base_url', '')
-        if base_url:
-            env_url = env_url_map.get(provider, f'{provider.upper()}_BASE_URL')
-            if env_url:
-                os.environ[env_url] = base_url
 
-        # Tell build_llm which provider and model to use
-        os.environ['LANGCHAIN_PROVIDER'] = provider
-        os.environ['LANGCHAIN_MODEL_NAME'] = model
-
-        llm = ChatLLM(model_name=model)
+        llm = ChatLLM(
+            model_name=model,
+            provider=provider,
+            api_key=api_key or None,
+            base_url=base_url or None,
+        )
         start = time.time()
         response = llm.chat([{"role": "user", "content": "Say 'Hi' in one word."}])
         latency_ms = int((time.time() - start) * 1000)
@@ -1804,4 +1790,4 @@ def test_agent_llm():
             "code": 0,
             "msg": f"Connection failed: {str(e)[:200]}",
             "data": {"success": False, "error": str(e)[:500]}
-        }), 200  # Return 200 even on failure so frontend can display the error message
+        }), 200

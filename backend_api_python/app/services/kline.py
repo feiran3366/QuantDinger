@@ -4,6 +4,7 @@ K线数据服务
 from typing import Dict, List, Any, Optional
 
 from app.data_sources import DataSourceFactory
+from app.data_sources.kline_repository import KlineRepository
 from app.utils.cache import CacheManager
 from app.utils.logger import get_logger
 from app.config import CacheConfig
@@ -13,11 +14,12 @@ logger = get_logger(__name__)
 
 class KlineService:
     """K线数据服务"""
-    
+
     def __init__(self):
         self.cache = CacheManager()
+        self.repo = KlineRepository()
         self.cache_ttl = CacheConfig.KLINE_CACHE_TTL
-    
+
     def get_kline(
         self,
         market: str,
@@ -25,51 +27,63 @@ class KlineService:
         timeframe: str,
         limit: int = 300,
         before_time: Optional[int] = None,
-        exchange_id: Optional[str] = None,
-        market_type: Optional[str] = None,
+        after_time: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
         """
         获取K线数据
-        
+
         Args:
-            market: 市场类型 (Crypto, USStock, Forex, Futures)
+            market: 市场类型 (USStock, CNStock, HKStock, Forex, Futures)
             symbol: 交易对/股票代码
             timeframe: 时间周期
             limit: 数据条数
             before_time: 获取此时间之前的数据
-            exchange_id: 加密货币运行中策略 — 策略绑定的交易所
-            market_type: 加密货币运行中策略 — spot 或 swap
-            
+            after_time: 获取此时间之后的数据
+
         Returns:
             K线数据列表
         """
-        ex_key = (exchange_id or "").strip().lower()
-        mt_key = (market_type or "").strip().lower()
-        # 构建缓存键（历史数据不缓存）
-        if not before_time:
-            cache_key = f"kline:{market}:{ex_key}:{mt_key}:{symbol}:{timeframe}:{limit}"
-            cached = self.cache.get(cache_key)
-            if cached:
-                # logger.info(f"命中缓存: {cache_key}")
-                return cached
-        
-        # 获取数据
+        # ── Layer 1: DuckDB persistent cache ──
+        cached_bars = self.repo.get_kline(
+            market=market, symbol=symbol, timeframe=timeframe,
+            limit=limit, before_time=before_time, after_time=after_time,
+        )
+        if cached_bars is not None:
+            logger.info(
+                "DuckDB cache hit: %d bars for %s:%s tf=%s",
+                len(cached_bars), market, symbol, timeframe,
+            )
+            return cached_bars
+
+        # ── Layer 2: In-memory TTL cache (latest data only, fast path) ──
+        if not before_time and not after_time:
+            cache_key = f"kline:{market}:{symbol}:{timeframe}:{limit}"
+            mem_cached = self.cache.get(cache_key)
+            if mem_cached:
+                return mem_cached
+
+        # ── Layer 3: External data sources ──
         klines = DataSourceFactory.get_kline(
             market=market,
             symbol=symbol,
             timeframe=timeframe,
             limit=limit,
             before_time=before_time,
-            exchange_id=exchange_id,
-            market_type=market_type,
+            after_time=after_time,
         )
-        
-        # 设置缓存（仅最新数据）
-        if klines and not before_time:
+
+        # ── Persist to DuckDB for future queries ──
+        if klines:
+            self.repo.store_kline(
+                market=market, symbol=symbol, timeframe=timeframe,
+                bars=klines,
+            )
+
+        # ── Update in-memory cache (latest data only) ──
+        if klines and not before_time and not after_time:
             ttl = self.cache_ttl.get(timeframe, 300)
             self.cache.set(cache_key, klines, ttl)
-            # logger.info(f"缓存设置: {cache_key}, TTL: {ttl}s")
-        
+
         return klines
     
     def get_latest_price(self, market: str, symbol: str) -> Optional[Dict[str, Any]]:

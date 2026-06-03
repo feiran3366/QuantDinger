@@ -4,16 +4,22 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { marked } from 'marked'
+import { Marked } from 'marked'
+import { markedHighlight } from 'marked-highlight'
 import hljs from 'highlight.js'
 
+const marked = new Marked(
+  markedHighlight({
+    highlight(code: string, lang: string): string {
+      if (lang && hljs.getLanguage(lang)) {
+        return hljs.highlight(code, { language: lang }).value
+      }
+      return hljs.highlightAuto(code).value
+    },
+  }),
+)
+
 marked.setOptions({
-  highlight(code: string, lang: string): string {
-    if (lang && hljs.getLanguage(lang)) {
-      return hljs.highlight(code, { language: lang }).value
-    }
-    return hljs.highlightAuto(code).value
-  },
   breaks: true,
   gfm: true,
 })
@@ -32,6 +38,7 @@ const renderedContent = computed(() => {
 .markdown-renderer {
   line-height: 1.7;
   word-break: break-word;
+  color: var(--color-foreground);
 }
 
 .markdown-renderer h1,
@@ -43,6 +50,7 @@ const renderedContent = computed(() => {
   margin: 16px 0 8px;
   font-weight: 600;
   line-height: 1.4;
+  color: var(--color-foreground);
 }
 
 .markdown-renderer h1 { font-size: 20px; }
@@ -51,10 +59,12 @@ const renderedContent = computed(() => {
 
 .markdown-renderer p {
   margin: 8px 0;
+  color: var(--color-foreground);
 }
 
 .markdown-renderer code {
-  background: #f5f5f5;
+  background: var(--color-muted);
+  color: var(--color-foreground);
   padding: 2px 6px;
   border-radius: 3px;
   font-size: 13px;
@@ -87,13 +97,14 @@ const renderedContent = computed(() => {
 
 .markdown-renderer th,
 .markdown-renderer td {
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--color-border);
   padding: 8px 12px;
   text-align: left;
 }
 
 .markdown-renderer th {
-  background: #fafafa;
+  background: var(--color-muted);
+  color: var(--color-foreground);
   font-weight: 600;
 }
 
@@ -108,15 +119,15 @@ const renderedContent = computed(() => {
 }
 
 .markdown-renderer blockquote {
-  border-left: 4px solid #1890ff;
+  border-left: 4px solid var(--color-primary);
   padding: 4px 16px;
   margin: 12px 0;
-  background: #f0f5ff;
-  color: #595959;
+  background: var(--color-active);
+  color: var(--color-muted-foreground);
 }
 
 .markdown-renderer a {
-  color: #1890ff;
+  color: var(--color-primary);
   text-decoration: none;
 }
 
@@ -126,7 +137,7 @@ const renderedContent = computed(() => {
 
 .markdown-renderer hr {
   border: none;
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid var(--color-border);
   margin: 16px 0;
 }
 

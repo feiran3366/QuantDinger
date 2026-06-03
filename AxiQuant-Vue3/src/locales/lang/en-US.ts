@@ -516,5 +516,10 @@ export default {
     trades: 'Trades',
     apply: 'Apply',
     applyAndBacktest: 'Apply & Backtest',
+    noValidCandidates: 'No valid candidate strategies were generated. Check indicator code or adjust parameter ranges.',
+    unknownError: 'Unknown error',
+    regime: 'Regime',
+    regimeDetecting: 'Detecting market regime...',
+    roundRunning: 'Running optimization round {round}...',
   },
 }

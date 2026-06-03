@@ -21,7 +21,7 @@
   min-height: 100vh;
   align-items: center;
   justify-content: center;
-  background: #f0f2f5;
+  background: var(--color-background);
 }
 
 .content {
@@ -40,8 +40,8 @@
 
 .title {
   font-size: 33px;
-  color: rgba(0, 0, 0, 0.85);
-  font-family: Avenir, 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  color: var(--color-foreground);
+  font-family: var(--font-family);
   font-weight: 600;
   position: relative;
   top: 2px;
@@ -49,7 +49,7 @@
 
 .desc {
   font-size: 14px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-muted-foreground);
   margin-top: 12px;
 }
 </style>

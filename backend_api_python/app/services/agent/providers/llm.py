@@ -207,16 +207,16 @@ def _sync_provider_env() -> None:
     _ensure_dotenv()
     provider = os.getenv("LANGCHAIN_PROVIDER", "openai").lower()
 
-    # Slimmed provider map: 4 providers only
     _PROVIDER_MAP: dict[str, tuple[str | None, str]] = {
         "openai":     ("OPENAI_API_KEY",     "OPENAI_BASE_URL"),
         "deepseek":   ("DEEPSEEK_API_KEY",    "DEEPSEEK_BASE_URL"),
         "dashscope":  ("DASHSCOPE_API_KEY",   "DASHSCOPE_BASE_URL"),
         "qwen":       ("DASHSCOPE_API_KEY",   "DASHSCOPE_BASE_URL"),
         "ollama":     (None,                  "OLLAMA_BASE_URL"),
+        "custom":     ("CUSTOM_API_KEY",      "CUSTOM_API_URL"),
     }
 
-    spec = _PROVIDER_MAP.get(provider, _PROVIDER_MAP["openai"])
+    spec = _PROVIDER_MAP.get(provider, _PROVIDER_MAP["custom"])
     key_env, base_env = spec
 
     # Resolve API key: provider-specific env -> OPENAI_API_KEY fallback
@@ -237,19 +237,43 @@ def _sync_provider_env() -> None:
         os.environ.setdefault("OPENAI_BASE_URL", base_url)
 
 
-def build_llm(*, model_name: Optional[str] = None, callbacks: Any = None) -> Any:
+def build_llm(
+    *,
+    model_name: Optional[str] = None,
+    callbacks: Any = None,
+    provider: Optional[str] = None,
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+) -> Any:
     """Construct a ChatOpenAI instance.
 
     Args:
         model_name: Model name; defaults to LANGCHAIN_MODEL_NAME.
         callbacks: Optional LangChain callbacks.
+        provider: Override LLM provider (bypasses LANGCHAIN_PROVIDER env).
+        api_key: Override API key (bypasses provider env lookup).
+        base_url: Override base URL (bypasses provider env lookup).
 
     Returns:
         ChatOpenAI instance.
 
     Raises:
-        RuntimeError: If langchain-openai is missing or LANGCHAIN_MODEL_NAME is unset.
+        RuntimeError: If langchain-openai is missing or model name is unset.
     """
+    # When explicit overrides are given, set env vars so _sync_provider_env
+    # and ChatOpenAI pick them up.
+    if provider is not None:
+        os.environ["LANGCHAIN_PROVIDER"] = provider
+    if api_key is not None:
+        os.environ["OPENAI_API_KEY"] = api_key
+    if base_url is not None:
+        normalized = base_url
+        effective_provider = provider or os.getenv("LANGCHAIN_PROVIDER", "").lower()
+        if effective_provider == "ollama":
+            normalized = _normalize_ollama_base_url(base_url)
+        os.environ["OPENAI_API_BASE"] = normalized
+        os.environ["OPENAI_BASE_URL"] = normalized
+
     _sync_provider_env()
     name = model_name or os.getenv("LANGCHAIN_MODEL_NAME", "").strip()
     if not name:
@@ -259,8 +283,6 @@ def build_llm(*, model_name: Optional[str] = None, callbacks: Any = None) -> Any
     if ChatOpenAI is None:
         raise RuntimeError("langchain-openai is not installed")
 
-    # Optional reasoning activation for providers requiring opt-in.
-    # DeepSeek/Qwen official APIs emit reasoning by default and ignore this field.
     effort = os.getenv("LANGCHAIN_REASONING_EFFORT", "").strip().lower()
     return ChatOpenAIWithReasoning(
         model=name,

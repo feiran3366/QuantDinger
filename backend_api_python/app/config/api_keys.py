@@ -141,6 +141,16 @@ class MetaAPIKeys(type):
         return val if val else ''
     
     @property
+    def TINYFISH_API_KEY(cls):
+        """TinyFish API key for web search and URL fetch"""
+        env_val = os.getenv('TINYFISH_API_KEY', '').strip()
+        if env_val:
+            return env_val
+        from app.utils.config_loader import load_addon_config
+        val = load_addon_config().get('tinyfish', {}).get('api_key')
+        return val if val else ''
+
+    @property
     def TAVILY_API_KEYS(cls):
         """Tavily Search API keys (comma-separated for rotation)"""
         env_val = os.getenv('TAVILY_API_KEYS', '').strip()

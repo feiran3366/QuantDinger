@@ -634,6 +634,29 @@ SCHEMA_SQL: list[str] = [
         created_at      TIMESTAMP DEFAULT current_timestamp,
         updated_at      TIMESTAMP DEFAULT current_timestamp
     )""",
+    # ── Kline bar cache ──
+    """CREATE TABLE IF NOT EXISTS qd_kline_bars (
+        market      VARCHAR NOT NULL,
+        symbol      VARCHAR NOT NULL,
+        timeframe   VARCHAR NOT NULL,
+        time        INTEGER NOT NULL,
+        open        DOUBLE NOT NULL,
+        high        DOUBLE NOT NULL,
+        low         DOUBLE NOT NULL,
+        close       DOUBLE NOT NULL,
+        volume      DOUBLE DEFAULT 0,
+        PRIMARY KEY (market, symbol, timeframe, time)
+    )""",
+    """CREATE TABLE IF NOT EXISTS qd_kline_coverage (
+        market      VARCHAR NOT NULL,
+        symbol      VARCHAR NOT NULL,
+        timeframe   VARCHAR NOT NULL,
+        first_time  INTEGER,
+        last_time   INTEGER,
+        bar_count   INTEGER DEFAULT 0,
+        last_fetch_at TIMESTAMP DEFAULT current_timestamp,
+        PRIMARY KEY (market, symbol, timeframe)
+    )""",
     # ── Default admin ──
     """INSERT INTO qd_users (id, username, password_hash, role)
        VALUES (1, 'admin', 'PLACEHOLDER_HASH_TO_BE_REPLACED', 'admin')

@@ -14,6 +14,7 @@
           <a-select-option value="openai">OpenAI</a-select-option>
           <a-select-option value="deepseek">DeepSeek</a-select-option>
           <a-select-option value="qwen">Qwen (DashScope)</a-select-option>
+          <a-select-option value="custom">Custom (OpenAI-compatible)</a-select-option>
           <a-select-option value="ollama">Ollama</a-select-option>
         </a-select>
       </a-form-item>
@@ -23,6 +24,7 @@
           v-if="!showApiKey"
           v-model:value="formState.api_key"
           :placeholder="$t('settings.apiKeyPlaceholder')"
+          @change="onApiKeyChange"
         >
           <template #suffix>
             <a-button size="small" type="link" @click="showApiKey = true">
@@ -34,6 +36,7 @@
           v-else
           v-model:value="formState.api_key"
           :placeholder="$t('settings.apiKeyPlaceholder')"
+          @change="onApiKeyChange"
         >
           <template #suffix>
             <a-button size="small" type="link" @click="showApiKey = false">
@@ -52,18 +55,10 @@
       </a-form-item>
 
       <a-form-item :label="$t('settings.model')" name="model">
-        <a-select
+        <a-input
           v-model:value="formState.model"
           :placeholder="$t('settings.modelPlaceholder')"
-        >
-          <a-select-option
-            v-for="m in availableModels"
-            :key="m"
-            :value="m"
-          >
-            {{ m }}
-          </a-select-option>
-        </a-select>
+        />
       </a-form-item>
 
       <a-form-item>
@@ -115,6 +110,7 @@ const saving = ref<boolean>(false)
 const testing = ref<boolean>(false)
 const showApiKey = ref<boolean>(false)
 const testResult = ref<TestConnectionResult | null>(null)
+const maskedApiKeyLoaded = ref<boolean>(false)
 
 const formState = reactive<LLMConfig>({
   provider: '',
@@ -129,32 +125,21 @@ const DEFAULT_BASE_URLS: Record<string, string> = {
   openai: 'https://api.openai.com/v1',
   deepseek: 'https://api.deepseek.com/v1',
   qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-  ollama: 'http://localhost:11434',
-}
-
-const PROVIDER_MODELS: Record<string, string[]> = {
-  openai: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo', 'o1', 'o1-mini', 'o3-mini'],
-  deepseek: ['deepseek-chat', 'deepseek-reasoner'],
-  qwen: ['qwen-max', 'qwen-plus', 'qwen-turbo', 'qwen-long'],
-  ollama: ['llama3', 'qwen2', 'mistral', 'codellama', 'deepseek-coder'],
+  custom: '',
+  ollama: 'http://localhost:11434/v1',
 }
 
 const defaultBaseUrl = computed<string>(() => DEFAULT_BASE_URLS[formState.provider] ?? '')
 
-const availableModels = computed<string[]>(() => PROVIDER_MODELS[formState.provider] ?? [])
-
-function maskApiKey(key: string): string {
-  if (!key || key.length <= 4) return key
-  return `sk-...${key.slice(-4)}`
-}
-
 function handleProviderChange(provider: string): void {
-  formState.model = ''
   formState.base_url = DEFAULT_BASE_URLS[provider] ?? ''
-  // Ollama doesn't need an API key
   if (provider === 'ollama') {
     formState.api_key = ''
   }
+}
+
+function onApiKeyChange(): void {
+  maskedApiKeyLoaded.value = false
 }
 
 async function loadConfig(): Promise<void> {
@@ -167,6 +152,7 @@ async function loadConfig(): Promise<void> {
     formState.base_url = config.base_url ?? ''
     formState.temperature = config.temperature ?? 0.7
     formState.max_tokens = config.max_tokens ?? 4096
+    maskedApiKeyLoaded.value = !!(config.api_key && config.api_key.includes('...'))
   } catch {
     message.error(t('settings.loadConfigFail'))
   } finally {
@@ -189,6 +175,10 @@ async function handleSave(): Promise<void> {
 async function handleTestConnection(): Promise<void> {
   if (!formState.provider || !formState.model) {
     message.warning(t('settings.provider') + ' / ' + t('settings.model'))
+    return
+  }
+  if (maskedApiKeyLoaded.value) {
+    message.warning(t('settings.apiKeyRequiredForTest') || 'Please re-enter the API Key before testing — the saved key is masked for security.')
     return
   }
   testing.value = true
@@ -218,7 +208,7 @@ onMounted(() => {
 <style scoped>
 .field-hint {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.45);
+  color: var(--color-muted-foreground);
   margin-top: 4px;
 }
 

@@ -68,8 +68,8 @@ async function fetchBillingData(): Promise<void> {
   loading.value = true
   try {
     const result = await getBillingPlans()
-    plans.value = result.data.plans
-    billingInfo.value = result.data.billing
+    plans.value = result.plans
+    billingInfo.value = result.billing
   } catch {
     message.error(t('common.fail'))
   } finally {

@@ -1,7 +1,7 @@
 import { BrowserWindow, shell } from 'electron'
 import path from 'path'
 
-const FLASK_PORT = 5000
+const FLASK_PORT = 5888
 
 export class WindowManager {
   private mainWindow: BrowserWindow | null = null

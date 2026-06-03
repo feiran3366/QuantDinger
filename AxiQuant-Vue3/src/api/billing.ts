@@ -17,15 +17,11 @@ export interface BillingInfo {
   vip_is_lifetime: boolean
 }
 
-export interface BillingPlansResponse {
-  code: number
-  msg: string
-  data: {
-    plans: BillingPlan[]
-    billing: BillingInfo
-  }
+export interface BillingPlansData {
+  plans: BillingPlan[]
+  billing: BillingInfo
 }
 
-export function getBillingPlans(): Promise<BillingPlansResponse> {
-  return request.get('/billing/plans') as Promise<BillingPlansResponse>
+export function getBillingPlans(): Promise<BillingPlansData> {
+  return request.get('/billing/plans') as Promise<BillingPlansData>
 }

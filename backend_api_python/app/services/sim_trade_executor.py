@@ -60,9 +60,9 @@ class SimTradeExecutor:
             row = DuckDBManager.execute_one(
                 "SELECT value FROM qd_config WHERE key = ?", [config_key]
             )
-            if row and row[0]:
+            if row and row["value"]:
                 try:
-                    params[param_name] = cast(row[0])
+                    params[param_name] = cast(row["value"])
                 except (ValueError, TypeError):
                     pass
         return params
@@ -144,4 +144,4 @@ class SimTradeExecutor:
             "WHERE sim_strategy_id = ? ORDER BY id DESC LIMIT 1",
             [sim_strategy_id],
         )
-        return row[0] if row else 0
+        return row["id"] if row else 0

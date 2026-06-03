@@ -11,6 +11,7 @@ interface Message {
   role: string
   content: string
   timestamp: string
+  reasoning?: string
 }
 
 interface ModelInfo {
@@ -36,6 +37,22 @@ export function deleteSession(sessionId: string): Promise<void> {
   return request.delete(`/agent/sessions/${sessionId}`) as Promise<void>
 }
 
+export function updateSession(sessionId: string, data: { title?: string }): Promise<Session> {
+  return request.patch(`/agent/sessions/${sessionId}`, data) as Promise<Session>
+}
+
+export function getSessionMessages(sessionId: string): Promise<Message[]> {
+  return request.get(`/agent/sessions/${sessionId}`).then((res: any) => {
+    const raw = res.data?.messages ?? res.messages ?? []
+    return raw.map((m: any) => ({
+      role: m.role,
+      content: m.content,
+      timestamp: m.created_at ?? '',
+      reasoning: m.reasoning ?? '',
+    }))
+  }) as Promise<Message[]>
+}
+
 export function listModels(): Promise<ModelInfo[]> {
   return request.get('/agent/models') as Promise<ModelInfo[]>
 }
@@ -48,13 +65,13 @@ export async function chatStream(
   onError: (error: Error) => void,
 ): Promise<void> {
   const token = localStorage.getItem('token') || ''
-  const response = await fetch(`/api/agent/sessions/${sessionId}/chat`, {
+  const response = await fetch(`/api/agent/chat`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ session_id: sessionId, message }),
   })
 
   if (!response.ok) {

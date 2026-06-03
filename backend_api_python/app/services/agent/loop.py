@@ -359,6 +359,11 @@ class AgentLoop:
 
                 iteration += 1
 
+                # Clear previous iteration's intermediate text so only
+                # the final answer remains visible in the frontend.
+                if iteration > 1:
+                    self._emit("text_clear", {"iter": iteration})
+
                 # Layer 1: microcompact (every iteration)
                 _microcompact(messages)
 
@@ -376,12 +381,14 @@ class AgentLoop:
 
                 logger.info(f"ReAct iteration {iteration}/{self.max_iterations}")
 
-                # Streaming output + collect thinking text
-                thinking_chunks: List[str] = []
-
+                # Streaming output
                 def _on_text_chunk(delta: str) -> None:
-                    thinking_chunks.append(delta)
                     self._emit("text_delta", {"delta": delta, "iter": iteration})
+
+                def _on_reasoning_chunk(delta: str) -> None:
+                    self._emit("thinking_delta", {"delta": delta, "iter": iteration})
+
+                self._emit("thinking_start", {"iter": iteration})
 
                 logger.debug("[run] iter=%d calling LLM stream_chat, msg_count=%d, tools=%d",
                              iteration, len(messages), len(self.registry.get_definitions()))
@@ -404,6 +411,7 @@ class AgentLoop:
                     messages,
                     tools=self.registry.get_definitions(),
                     on_text_chunk=_on_text_chunk,
+                    on_reasoning_chunk=_on_reasoning_chunk,
                 )
 
                 # Log LLM response
@@ -416,11 +424,11 @@ class AgentLoop:
                             len(response.reasoning_content or ""),
                             len(response.content or ""), resp_preview)
 
-                thinking_text = "".join(thinking_chunks)
-                if thinking_text:
-                    trace.write({"type": "thinking", "iter": iteration, "content": thinking_text[:2000]})
-                    self._emit("thinking_done", {"iter": iteration, "content": thinking_text[:500]})
-                    logger.debug("[run] iter=%d thinking_len=%d", iteration, len(thinking_text))
+                reasoning_text = response.reasoning_content
+                if reasoning_text:
+                    trace.write({"type": "thinking", "iter": iteration, "content": reasoning_text[:2000]})
+                    self._emit("thinking_done", {"iter": iteration, "content": reasoning_text})
+                    logger.debug("[run] iter=%d reasoning_len=%d", iteration, len(reasoning_text))
 
                 if not response.has_tool_calls:
                     final_content = response.content or ""
@@ -438,7 +446,7 @@ class AgentLoop:
                     context.format_assistant_tool_calls(
                         response.tool_calls,
                         content=response.content,
-                        reasoning_content=response.reasoning_content or thinking_text or None,
+                        reasoning_content=response.reasoning_content,
                     )
                 )
 

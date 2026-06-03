@@ -21,7 +21,17 @@ request.interceptors.request.use(
 
 request.interceptors.response.use(
   (response: AxiosResponse) => {
-    return response.data
+    const body = response.data
+    // Backend uses {code, msg, data} envelope
+    if (body && typeof body === 'object' && 'code' in body) {
+      if (body.code === 1) {
+        return body.data
+      }
+      // Business error — reject with msg
+      const err = new Error(body.msg || 'Unknown error')
+      return Promise.reject(err)
+    }
+    return body
   },
   (error) => {
     if (error.response?.status === 401) {

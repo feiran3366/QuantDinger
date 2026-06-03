@@ -97,10 +97,11 @@ def list_sim_trades(sim_id):
         [sim_id, limit],
     )
     trades = [
-        {"id": r[0], "sim_strategy_id": r[1], "symbol": r[2], "trade_type": r[3],
-         "price": r[4], "amount": r[5], "signal_type": r[6],
-         "signal_time": str(r[7]), "executed_at": str(r[8]),
-         "commission": r[9], "slippage_pct": r[10], "note": r[11]}
+        {"id": r["id"], "sim_strategy_id": r["sim_strategy_id"], "symbol": r["symbol"],
+         "trade_type": r["trade_type"], "price": r["price"], "amount": r["amount"],
+         "signal_type": r["signal_type"], "signal_time": str(r["signal_time"]),
+         "executed_at": str(r["executed_at"]), "commission": r["commission"],
+         "slippage_pct": r["slippage_pct"], "note": r["note"]}
         for r in rows
     ]
     return jsonify({"code": 1, "data": trades})
@@ -119,9 +120,10 @@ def list_snapshots(sim_id):
         [sim_id],
     )
     snapshots = [
-        {"id": r[0], "date": str(r[1]), "total_value": r[2], "cash": r[3],
-         "daily_return_pct": r[4], "cumulative_return_pct": r[5],
-         "max_drawdown_pct": r[6], "unrealized_pnl": r[7]}
+        {"id": r["id"], "date": str(r["date"]), "total_value": r["total_value"],
+         "cash": r["cash"], "daily_return_pct": r["daily_return_pct"],
+         "cumulative_return_pct": r["cumulative_return_pct"],
+         "max_drawdown_pct": r["max_drawdown_pct"], "unrealized_pnl": r["unrealized_pnl"]}
         for r in rows
     ]
     return jsonify({"code": 1, "data": snapshots})
@@ -142,7 +144,7 @@ def get_sim_stats(sim_id):
     if not row:
         return jsonify({"code": 1, "data": {"cumulative_return_pct": 0, "max_drawdown_pct": 0, "sharpe_ratio": 0}})
     return jsonify({"code": 1, "data": {
-        "cumulative_return_pct": row[0] or 0,
-        "max_drawdown_pct": row[1] or 0,
-        "sharpe_ratio": row[2] or 0,
+        "cumulative_return_pct": row.get("cum_ret") or 0,
+        "max_drawdown_pct": row.get("max_dd") or 0,
+        "sharpe_ratio": row.get("sharpe") or 0,
     }})

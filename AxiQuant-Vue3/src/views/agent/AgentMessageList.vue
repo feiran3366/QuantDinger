@@ -2,7 +2,7 @@
   <div ref="scrollContainer" class="message-list">
     <AgentQuickActions
       v-if="messages.length === 0"
-      @send="handleQuickSend"
+      @fill="handleFillInput"
     />
     <template v-else>
       <AgentMessageItem
@@ -26,13 +26,13 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  quickSend: [prompt: string]
+  fillInput: [prompt: string]
 }>()
 
 const scrollContainer = ref<HTMLElement | null>(null)
 
-function handleQuickSend(prompt: string): void {
-  emit('quickSend', prompt)
+function handleFillInput(prompt: string): void {
+  emit('fillInput', prompt)
 }
 
 function scrollToBottom(): void {
@@ -43,14 +43,16 @@ function scrollToBottom(): void {
   })
 }
 
-// Auto-scroll on new messages or streaming content updates
 watch(
   () => props.messages.length,
   () => scrollToBottom(),
 )
 
 watch(
-  () => props.messages[props.messages.length - 1]?.content,
+  () => {
+    const last = props.messages[props.messages.length - 1]
+    return (last?.content ?? '') + (last?.thinking?.map((b) => b.content).join('') ?? '')
+  },
   () => {
     if (props.isStreaming) {
       scrollToBottom()
@@ -76,11 +78,11 @@ watch(
 }
 
 .message-list::-webkit-scrollbar-thumb {
-  background: #d9d9d9;
+  background: var(--color-scrollbar);
   border-radius: 3px;
 }
 
 .message-list::-webkit-scrollbar-thumb:hover {
-  background: #bfbfbf;
+  background: var(--color-scrollbar-hover);
 }
 </style>

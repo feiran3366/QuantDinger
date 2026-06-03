@@ -1,11 +1,10 @@
 {
   "mcpServers": {
-    "codegraph": {
-      "type": "stdio",
-      "command": "codegraph",
+    "playwright-test": {
+      "command": "npx",
       "args": [
-        "serve",
-        "--mcp"
+        "playwright",
+        "run-test-mcp-server"
       ]
     }
   }

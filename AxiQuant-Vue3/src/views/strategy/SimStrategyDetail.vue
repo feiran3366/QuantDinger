@@ -47,7 +47,7 @@
             :value="stats?.cumulative_return_pct ?? 0"
             :precision="2"
             suffix="%"
-            :value-style="{ color: (stats?.cumulative_return_pct ?? 0) >= 0 ? '#3f8600' : '#cf1322' }"
+            :value-style="{ color: (stats?.cumulative_return_pct ?? 0) >= 0 ? 'var(--color-profit)' : 'var(--color-loss)' }"
           />
         </a-col>
         <a-col :span="6">
@@ -56,7 +56,7 @@
             :value="stats?.max_drawdown_pct ?? 0"
             :precision="2"
             suffix="%"
-            :value-style="{ color: '#cf1322' }"
+            :value-style="{ color: 'var(--color-loss)' }"
           />
         </a-col>
         <a-col :span="6">

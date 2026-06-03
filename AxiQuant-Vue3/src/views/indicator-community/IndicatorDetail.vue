@@ -73,7 +73,7 @@
               </template>
               <template #description>
                 <span>{{ item.content }}</span>
-                <span style="color: #999; margin-left: 8px">{{ formatDate(item.created_at) }}</span>
+                <span class="comment-date">{{ formatDate(item.created_at) }}</span>
               </template>
             </a-list-item-meta>
           </a-list-item>
@@ -259,7 +259,8 @@ onMounted(async () => {
 }
 
 .code-block {
-  background: #f5f5f5;
+  background: var(--color-muted);
+  color: var(--color-foreground);
   padding: 12px;
   border-radius: 4px;
   font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
@@ -269,7 +270,12 @@ onMounted(async () => {
 }
 
 .code-hint {
-  color: #999;
+  color: var(--color-muted-foreground);
+}
+
+.comment-date {
+  color: var(--color-muted-foreground);
+  margin-left: 8px;
 }
 
 .comment-form {

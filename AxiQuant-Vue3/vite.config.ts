@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     vue(),
     Components({
-      resolvers: [AntDesignVueResolver()],
+      resolvers: [AntDesignVueResolver({ importStyle: 'css-in-js' })],
     }),
   ],
   resolve: {
@@ -24,10 +24,11 @@ export default defineConfig({
     },
   },
   server: {
+    host: '0.0.0.0',
     port: 8889,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: 'http://localhost:5888',
         changeOrigin: true,
       },
     },

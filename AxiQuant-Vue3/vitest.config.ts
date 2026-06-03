@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     vue(),
     AutoImport({ dts: false }),
-    Components({ resolvers: [AntDesignVueResolver()] }),
+    Components({ resolvers: [AntDesignVueResolver({ importStyle: 'css-in-js' })] }),
   ],
   test: {
     environment: 'happy-dom',

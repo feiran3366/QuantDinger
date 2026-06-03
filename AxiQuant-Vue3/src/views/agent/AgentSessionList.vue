@@ -25,7 +25,7 @@
         >
           <div class="session-item-info">
             <div class="session-item-title">{{ session.title || t('agent.newSession') }}</div>
-            <div class="session-item-time">{{ formatTime(session.created_at) }}</div>
+            <div class="session-item-time">{{ formatTime(session.updated_at || session.created_at) }}</div>
           </div>
           <a-button
             type="text"
@@ -95,10 +95,12 @@ function formatTime(dateStr: string): string {
 <style scoped>
 .session-list {
   height: 100%;
+  max-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #fafafa;
-  border-right: 1px solid #f0f0f0;
+  background: var(--color-muted);
+  border-right: 1px solid var(--color-border);
+  overflow: hidden;
 }
 
 .session-list-header {
@@ -106,13 +108,13 @@ function formatTime(dateStr: string): string {
   align-items: center;
   justify-content: space-between;
   padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .session-list-title {
   font-weight: 600;
   font-size: 14px;
-  color: #262626;
+  color: var(--color-foreground);
 }
 
 .session-list-body {
@@ -131,17 +133,17 @@ function formatTime(dateStr: string): string {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background var(--transition-duration) var(--transition-easing);
   margin-bottom: 4px;
 }
 
 .session-item:hover {
-  background: #e6f7ff;
+  background: var(--color-hover);
 }
 
 .session-item--active {
-  background: #e6f7ff;
-  border: 1px solid #91d5ff;
+  background: var(--color-active);
+  border: 1px solid var(--color-active-border);
 }
 
 .session-item-info {
@@ -151,7 +153,7 @@ function formatTime(dateStr: string): string {
 
 .session-item-title {
   font-size: 14px;
-  color: #262626;
+  color: var(--color-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -159,14 +161,14 @@ function formatTime(dateStr: string): string {
 
 .session-item-time {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--color-muted-foreground);
   margin-top: 2px;
 }
 
 .session-delete-btn {
   opacity: 0;
-  transition: opacity 0.2s ease;
-  color: #8c8c8c;
+  transition: opacity var(--transition-duration) var(--transition-easing);
+  color: var(--color-muted-foreground);
 }
 
 .session-item:hover .session-delete-btn {
@@ -174,6 +176,6 @@ function formatTime(dateStr: string): string {
 }
 
 .session-delete-btn:hover {
-  color: #ff4d4f;
+  color: var(--color-destructive);
 }
 </style>

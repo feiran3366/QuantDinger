@@ -66,7 +66,7 @@ function handleClick(): void {
 <style scoped>
 .indicator-card {
   cursor: pointer;
-  transition: transform 0.2s;
+  transition: transform var(--transition-duration) var(--transition-easing);
 }
 
 .indicator-card:hover {
@@ -78,7 +78,7 @@ function handleClick(): void {
 }
 
 .indicator-desc {
-  color: #666;
+  color: var(--color-muted-foreground);
   margin-bottom: 8px;
   line-height: 1.4;
 }
@@ -88,7 +88,7 @@ function handleClick(): void {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #999;
+  color: var(--color-muted-foreground);
 }
 
 .indicator-rating {
@@ -96,11 +96,11 @@ function handleClick(): void {
 }
 
 .rating-count {
-  color: #999;
+  color: var(--color-muted-foreground);
   margin-right: 12px;
 }
 
 .purchase-count {
-  color: #999;
+  color: var(--color-muted-foreground);
 }
 </style>

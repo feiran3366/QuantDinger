@@ -16,7 +16,7 @@ echo "Flask PID: $FLASK_PID"
 # Wait for Flask to be ready (max 30s)
 echo "Waiting for Flask to start..."
 for i in $(seq 1 30); do
-  if curl -s http://localhost:5000/api/health > /dev/null 2>&1; then
+  if curl -s http://localhost:5888/api/health > /dev/null 2>&1; then
     echo "Flask is ready!"
     break
   fi

@@ -30,18 +30,7 @@ class SessionService:
         model_name: str = "",
         system_prompt: str = "",
     ) -> int:
-        """Create a new agent session and return its ID.
-
-        Args:
-            user_id: Owner user ID.
-            title: Session title (often auto-generated from first message).
-            model_provider: LLM provider name (e.g. openai, deepseek).
-            model_name: LLM model name.
-            system_prompt: System prompt text.
-
-        Returns:
-            The new session's integer ID.
-        """
+        """Create a new agent session and return its ID."""
         DuckDBManager.execute_insert(
             """INSERT INTO qd_agent_session
                (user_id, title, model_provider, model_name, system_prompt)
@@ -52,18 +41,11 @@ class SessionService:
             "SELECT id FROM qd_agent_session WHERE user_id = ? ORDER BY id DESC LIMIT 1",
             [user_id],
         )
-        return row[0] if row else 0
+        return row["id"] if row else 0
 
     @staticmethod
     def get_session(session_id: int) -> Optional[Dict[str, Any]]:
-        """Fetch a session by ID.
-
-        Args:
-            session_id: Session ID.
-
-        Returns:
-            Session dict or None if not found.
-        """
+        """Fetch a session by ID."""
         row = DuckDBManager.execute_one(
             "SELECT id, user_id, title, model_provider, model_name, system_prompt, "
             "summary, created_at, updated_at "
@@ -73,28 +55,20 @@ class SessionService:
         if not row:
             return None
         return {
-            "id": row[0],
-            "user_id": row[1],
-            "title": row[2],
-            "model_provider": row[3],
-            "model_name": row[4],
-            "system_prompt": row[5],
-            "summary": row[6],
-            "created_at": str(row[7]),
-            "updated_at": str(row[8]),
+            "id": row["id"],
+            "user_id": row["user_id"],
+            "title": row["title"],
+            "model_provider": row["model_provider"],
+            "model_name": row["model_name"],
+            "system_prompt": row["system_prompt"],
+            "summary": row["summary"],
+            "created_at": str(row["created_at"]),
+            "updated_at": str(row["updated_at"]),
         }
 
     @staticmethod
     def list_sessions(user_id: int = 1, limit: int = 50) -> List[Dict[str, Any]]:
-        """List sessions for a user, ordered by most recent first.
-
-        Args:
-            user_id: Owner user ID.
-            limit: Maximum number of sessions to return.
-
-        Returns:
-            List of session dicts.
-        """
+        """List sessions for a user, ordered by most recent first."""
         rows = DuckDBManager.execute(
             "SELECT id, user_id, title, model_provider, model_name, summary, "
             "created_at, updated_at "
@@ -104,26 +78,21 @@ class SessionService:
         )
         return [
             {
-                "id": r[0],
-                "user_id": r[1],
-                "title": r[2],
-                "model_provider": r[3],
-                "model_name": r[4],
-                "summary": r[5],
-                "created_at": str(r[6]),
-                "updated_at": str(r[7]),
+                "id": r["id"],
+                "user_id": r["user_id"],
+                "title": r["title"],
+                "model_provider": r["model_provider"],
+                "model_name": r["model_name"],
+                "summary": r["summary"],
+                "created_at": str(r["created_at"]),
+                "updated_at": str(r["updated_at"]),
             }
             for r in rows
         ]
 
     @staticmethod
     def update_session(session_id: int, **fields: Any) -> None:
-        """Update specific fields on a session.
-
-        Args:
-            session_id: Session ID.
-            fields: Key-value pairs to update (title, summary, model_provider, etc).
-        """
+        """Update specific fields on a session."""
         allowed = {"title", "summary", "model_provider", "model_name", "system_prompt"}
         updates = {k: v for k, v in fields.items() if k in allowed}
         if not updates:
@@ -138,11 +107,7 @@ class SessionService:
 
     @staticmethod
     def delete_session(session_id: int) -> None:
-        """Delete a session and all its messages.
-
-        Args:
-            session_id: Session ID.
-        """
+        """Delete a session and all its messages."""
         DuckDBManager.execute_insert(
             "DELETE FROM qd_agent_message WHERE session_id = ?",
             [session_id],
@@ -166,17 +131,8 @@ class SessionService:
     ) -> int:
         """Add a message to a session and return its ID.
 
-        Args:
-            session_id: Parent session ID.
-            role: Message role (system, user, assistant, tool).
-            content: Message content text.
-            tool_name: Tool name (for tool-role messages).
-            tool_call_id: Tool call ID (for tool-role messages).
-            reasoning: Reasoning/thinking content.
-            token_count: Estimated or reported token count.
-
-        Returns:
-            The new message's integer ID.
+        Also bumps the session's updated_at so that the session list
+        stays ordered by most-recent activity.
         """
         DuckDBManager.execute_insert(
             """INSERT INTO qd_agent_message
@@ -184,23 +140,20 @@ class SessionService:
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
             [session_id, role, content, tool_name, tool_call_id, reasoning, token_count],
         )
+        # Keep session ordering fresh — last message time = last activity
+        DuckDBManager.execute_insert(
+            "UPDATE qd_agent_session SET updated_at = current_timestamp WHERE id = ?",
+            [session_id],
+        )
         row = DuckDBManager.execute_one(
             "SELECT id FROM qd_agent_message WHERE session_id = ? ORDER BY id DESC LIMIT 1",
             [session_id],
         )
-        return row[0] if row else 0
+        return row["id"] if row else 0
 
     @staticmethod
     def get_messages(session_id: int, limit: int = 200) -> List[Dict[str, Any]]:
-        """Fetch messages for a session, ordered by creation time.
-
-        Args:
-            session_id: Session ID.
-            limit: Maximum number of messages to return.
-
-        Returns:
-            List of message dicts.
-        """
+        """Fetch messages for a session, ordered by creation time."""
         rows = DuckDBManager.execute(
             "SELECT id, session_id, role, content, tool_name, tool_call_id, "
             "reasoning, token_count, created_at "
@@ -210,32 +163,22 @@ class SessionService:
         )
         return [
             {
-                "id": r[0],
-                "session_id": r[1],
-                "role": r[2],
-                "content": r[3],
-                "tool_name": r[4],
-                "tool_call_id": r[5],
-                "reasoning": r[6],
-                "token_count": r[7],
-                "created_at": str(r[8]),
+                "id": r["id"],
+                "session_id": r["session_id"],
+                "role": r["role"],
+                "content": r["content"],
+                "tool_name": r["tool_name"],
+                "tool_call_id": r["tool_call_id"],
+                "reasoning": r["reasoning"],
+                "token_count": r["token_count"],
+                "created_at": str(r["created_at"]),
             }
             for r in rows
         ]
 
     @staticmethod
     def get_message_history(session_id: int) -> List[Dict[str, Any]]:
-        """Fetch messages formatted as OpenAI-style history for AgentLoop.
-
-        Converts stored messages into the dict format expected by
-        ContextBuilder.build_messages() history parameter.
-
-        Args:
-            session_id: Session ID.
-
-        Returns:
-            List of OpenAI-format message dicts.
-        """
+        """Fetch messages formatted as OpenAI-style history for AgentLoop."""
         messages = SessionService.get_messages(session_id)
         history: List[Dict[str, Any]] = []
         for msg in messages:
@@ -247,8 +190,6 @@ class SessionService:
                     "content": msg["content"],
                 })
             elif msg["role"] == "assistant" and msg["tool_call_id"]:
-                # Skip -- assistant tool_calls messages are reconstructed from
-                # the tool_call_id-linked assistant messages
                 continue
             else:
                 entry: Dict[str, Any] = {

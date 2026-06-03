@@ -197,12 +197,16 @@ def tencent_kline_rows_to_dicts(rows: List[Any]) -> List[Dict[str, Any]]:
 
 
 @retry_with_backoff(max_attempts=3, base_delay=1.2, max_delay=8.0, exceptions=(Exception,))
-def fetch_kline(code: str, period: str, count: int = 300, adj: str = "qfq", timeout: int = 10) -> List[List[str]]:
+def fetch_kline(code: str, period: str, count: int = 300, adj: str = "qfq", timeout: int = 10, end_date: str = "") -> List[List[str]]:
     """
     Fetch kline arrays from Tencent.
 
     period examples:
     - day, week, month (supported by Tencent fqkline)
+
+    end_date:
+    - YYYY-MM-DD format; limits the response to bars up to this date.
+    - Empty string → auto (latest bars, same as before).
 
     Note: Minute periods (m1/m5/…) return **bad params** on this endpoint; use AkShare in ``asia_stock_kline``.
     """
@@ -214,7 +218,15 @@ def fetch_kline(code: str, period: str, count: int = 300, adj: str = "qfq", time
     limiter.wait()
 
     url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
-    params = {"param": f"{c},{period},,,{int(count)},{adj}"}
+    # Tencent fqkline param format: CODE,PERIOD,START_DATE,END_DATE,COUNT,ADJ
+    # START_DATE empty → auto; END_DATE empty → auto (latest).
+    # Providing end_date returns bars ending at that date — critical for
+    # historical pagination (before_time support).
+    if end_date:
+        param_str = f"{c},{period},,{end_date},{int(count)},{adj}"
+    else:
+        param_str = f"{c},{period},,,{int(count)},{adj}"
+    params = {"param": param_str}
     resp = requests.get(url, headers=get_request_headers(referer="https://gu.qq.com/"), params=params, timeout=timeout)
     data = resp.json() if resp.text else {}
     if not isinstance(data, dict) or int(data.get("code", 0)) != 0:

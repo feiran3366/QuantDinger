@@ -101,10 +101,10 @@ def _verify_token_version(user_id: int, token_version: int) -> bool:
             )
             row = cur.fetchone()
             cur.close()
-            
+
             if not row:
                 return False
-            
+
             db_token_version = row.get('token_version') or 1
             return int(token_version) == int(db_token_version)
     except Exception as e:

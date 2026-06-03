@@ -37,9 +37,26 @@ export interface IndicatorParam {
   description: string
 }
 
+export interface PlotData {
+  name: string
+  data: (number | null)[]
+  color: string
+  overlay: boolean
+  type: string   // 'line' | 'bar' | 'circle' etc.
+}
+
+export interface SignalData {
+  type: string       // 'buy' | 'sell'
+  text: string
+  color: string
+  data: (number | null)[]
+}
+
 export interface CallResult {
   df: Record<string, unknown>[]
   columns: string[]
+  plots?: PlotData[]
+  signals?: SignalData[]
 }
 
 export function getIndicators(): Promise<Indicator[]> {
@@ -214,36 +231,74 @@ export interface CodeQualityHint {
   params?: Record<string, unknown>
 }
 
+export interface ExperimentStrategyScore {
+  overallScore: number
+  grade?: string
+  components?: Record<string, number>
+  summary?: Record<string, number>
+  weights?: Record<string, number>
+}
+
+export interface ExperimentStrategyResult {
+  totalReturn?: number | null
+  annualReturn?: number | null
+  maxDrawdown?: number | null
+  sharpeRatio?: number | null
+  profitFactor?: number | null
+  winRate?: number | null
+  totalTrades?: number | null
+}
+
 export interface ExperimentCandidate {
   name: string
-  score: number
-  grade?: string
+  rank?: number
+  source?: string
+  reasoning?: string
+  score: number | ExperimentStrategyScore
   overrides: Record<string, unknown>
-  metrics: {
-    totalReturn: number
-    maxDrawdown: number
-    sharpeRatio: number
-    tradeCount: number
-  }
-  oosMetrics?: {
-    totalReturn: number
-    maxDrawdown: number
-    sharpeRatio: number
-    tradeCount: number
-  }
+  result?: ExperimentStrategyResult
+  oosResult?: ExperimentStrategyResult
+}
+
+export interface ExperimentRegime {
+  version?: string
+  symbol?: string
+  market?: string
+  timeframe?: string
+  regime?: string
+  label?: string
+  confidence?: number
+  strategyFamilies?: string[]
 }
 
 export interface ExperimentResult {
-  candidates: ExperimentCandidate[]
-  regime?: string
-  regimeConfidence?: number
-  preferredFamilies?: string[]
+  regime?: ExperimentRegime | null
+  generatorHints?: Record<string, unknown> | null
+  indicatorParams?: Array<{ name: string; type: string; default: number | string; description: string }>
+  rounds?: Array<Record<string, unknown>>
+  rankedStrategies?: ExperimentCandidate[]
+  bestStrategyOutput?: Record<string, unknown> | null
+  oosValidation?: Record<string, unknown> | null
+  scoringWeights?: Record<string, number> | null
+  experiment?: Record<string, unknown>
 }
 
 // --- Functions ---
 
-export function getKline(symbol: string, market: string, timeframe: string, start?: string, end?: string): Promise<KlineBar[]> {
-  return request.get('/indicator/kline', { params: { symbol, market, timeframe, start, end } }) as Promise<KlineBar[]>
+export function getKline(
+  symbol: string,
+  market: string,
+  timeframe: string,
+  beforeTime?: number,   // Unix seconds — fetch bars older than this timestamp
+  limit?: number,        // max bars to fetch (default 300 on backend)
+): Promise<KlineBar[]> {
+  return request.get('/indicator/kline', {
+    params: {
+      symbol, market, timeframe,
+      ...(beforeTime != null ? { before_time: beforeTime } : {}),
+      ...(limit != null ? { limit } : {}),
+    },
+  }) as Promise<KlineBar[]>
 }
 
 export function runBacktest(params: BacktestParams): Promise<BacktestResult> {

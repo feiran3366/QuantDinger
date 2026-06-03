@@ -16,7 +16,8 @@ Indicator Parameters Parser and Helper Functions
 
 import re
 import json
-from typing import Dict, Any, List, Optional, Tuple
+import math
+from typing import Dict, Any, List, Optional, Tuple, Union
 from app.utils.logger import get_logger
 from app.utils.db import get_db_connection
 
@@ -298,44 +299,79 @@ class IndicatorParamsParser:
         return result
 
 
+def _sanitize_indicator_output(output: Dict[str, Any]) -> Dict[str, Any]:
+    """Convert numpy/pandas types in indicator output dict to JSON-safe Python natives.
+
+    Recursively walks the dict tree and converts:
+    - np.ndarray / pd.Series → plain Python list with NaN/Inf → None
+    - np.floating / float NaN/Inf → None
+    - nested dicts and lists → sanitized recursively
+    """
+    import numpy as np
+    import pandas as pd
+
+    def _clean(val: Any) -> Any:
+        if isinstance(val, (np.ndarray, pd.Series)):
+            return [
+                None
+                if (isinstance(x, float) and (math.isnan(x) or math.isinf(x)))
+                else float(x)
+                for x in val
+            ]
+        if isinstance(val, np.floating):
+            v = float(val)
+            return None if (math.isnan(v) or math.isinf(v)) else v
+        if isinstance(val, float):
+            return None if (math.isnan(val) or math.isinf(val)) else val
+        if isinstance(val, dict):
+            return {k: _clean(v) for k, v in val.items()}
+        if isinstance(val, (list, tuple)):
+            return [_clean(v) for v in val]
+        if isinstance(val, (np.integer,)):
+            return int(val)
+        return val
+
+    return _clean(output)
+
+
 class IndicatorCaller:
     """
     指标调用器 - 允许一个指标调用另一个指标
-    
+
     使用方式（在指标代码中）：
         # 按ID调用
         rsi_df = call_indicator(5, df)
-        
+
         # 按名称调用（自己的指标）
         macd_df = call_indicator('My MACD', df)
     """
-    
-    # 最大调用深度，防止循环依赖
+
     MAX_CALL_DEPTH = 5
-    
+
     def __init__(self, user_id: int, current_indicator_id: int = None):
         self.user_id = user_id
         self.current_indicator_id = current_indicator_id
         self._call_stack = []  # 调用栈，用于检测循环依赖
-    
+
     def call_indicator(
-        self, 
+        self,
         indicator_ref: Any,  # int (ID) 或 str (名称)
         df: 'pd.DataFrame',
         params: Dict[str, Any] = None,
         _depth: int = 0
-    ) -> Optional['pd.DataFrame']:
+    ) -> Tuple['pd.DataFrame', Optional[Dict[str, Any]]]:
         """
         调用另一个指标并返回结果
-        
+
         Args:
             indicator_ref: 指标ID或名称
             df: 输入的K线数据
             params: 传递给被调用指标的参数
             _depth: 内部使用，跟踪调用深度
-            
+
         Returns:
-            执行后的DataFrame，包含被调用指标计算的列
+            (result_df, output_dict) — result_df 包含计算列，
+            output_dict 包含 plots/signals 结构（如指标代码定义了 output 变量）
         """
         import pandas as pd
         import numpy as np
@@ -343,18 +379,18 @@ class IndicatorCaller:
         # 检查调用深度
         if _depth >= self.MAX_CALL_DEPTH:
             logger.error(f"Indicator call depth exceeded {self.MAX_CALL_DEPTH}")
-            return df.copy()
-        
+            return (df.copy(), None)
+
         # 获取指标代码
         indicator_code, indicator_id = self._get_indicator_code(indicator_ref)
         if not indicator_code:
             logger.warning(f"Indicator not found: {indicator_ref}")
-            return df.copy()
-        
+            return (df.copy(), None)
+
         # 检查循环依赖
         if indicator_id in self._call_stack:
             logger.error(f"Circular dependency detected: {self._call_stack} -> {indicator_id}")
-            return df.copy()
+            return (df.copy(), None)
         
         self._call_stack.append(indicator_id)
         
@@ -376,8 +412,8 @@ class IndicatorCaller:
                 'np': np,
                 'pd': pd,
                 'params': merged_params,
-                # 递归调用支持
-                'call_indicator': lambda ref, d, p=None: self.call_indicator(ref, d, p, _depth + 1)
+                # 递归调用支持 — 只传递 df 给调用方（output 由顶层解包）
+                'call_indicator': lambda ref, d, p=None: self.call_indicator(ref, d, p, _depth + 1)[0]
             }
             
             from app.utils.safe_exec import build_safe_builtins, safe_exec_with_validation
@@ -392,13 +428,17 @@ class IndicatorCaller:
             )
             if not exec_result['success']:
                 logger.error(f"Indicator {indicator_ref} rejected: {exec_result['error']}")
-                return df.copy()
-            
-            return exec_env.get('df', df_copy)
+                return (df.copy(), None)
+
+            result_df = exec_env.get('df', df_copy)
+            output_dict = exec_env.get('output')
+            if output_dict is not None:
+                output_dict = _sanitize_indicator_output(output_dict)
+            return (result_df, output_dict)
             
         except Exception as e:
             logger.error(f"Error calling indicator {indicator_ref}: {e}")
-            return df.copy()
+            return (df.copy(), None)
         finally:
             self._call_stack.pop()
     

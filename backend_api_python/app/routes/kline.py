@@ -18,13 +18,14 @@ kline_service = KlineService()
 def get_kline():
     """
     获取K线数据
-    
+
     参数:
         market: 市场类型 (Crypto, USStock, Forex, Futures)
         symbol: 交易对/股票代码
         timeframe: 时间周期 (1m, 5m, 15m, 30m, 1H, 4H, 1D, 1W)
         limit: 数据条数 (默认300)
         before_time: 获取此时间之前的数据 (可选，Unix时间戳)
+        after_time: 获取此时间之后的数据 (可选，Unix时间戳)
     """
     try:
         # 强制 GET, 使用 request.args
@@ -33,25 +34,29 @@ def get_kline():
         timeframe = request.args.get('timeframe', '1D')
         limit = int(request.args.get('limit', 300))
         before_time = request.args.get('before_time') or request.args.get('beforeTime')
-        
+        after_time = request.args.get('after_time') or request.args.get('afterTime')
+
         if before_time:
             before_time = int(before_time)
-        
+        if after_time:
+            after_time = int(after_time)
+
         if not symbol:
             return jsonify({
                 'code': 0,
                 'msg': 'Missing symbol parameter',
                 'data': None
             }), 400
-        
+
         logger.info(f"Requesting K-lines: {market}:{symbol}, timeframe={timeframe}, limit={limit}")
-        
+
         klines = kline_service.get_kline(
             market=market,
             symbol=symbol,
             timeframe=timeframe,
             limit=limit,
-            before_time=before_time
+            before_time=before_time,
+            after_time=after_time,
         )
         
         if not klines:

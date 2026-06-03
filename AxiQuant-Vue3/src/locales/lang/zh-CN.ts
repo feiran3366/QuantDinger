@@ -516,5 +516,10 @@ export default {
     trades: '交易数',
     apply: '应用参数',
     applyAndBacktest: '应用并回测',
+    noValidCandidates: '所有轮次均未生成有效候选策略，请检查指标代码或调整参数范围',
+    unknownError: '未知错误',
+    regime: '市场状态',
+    regimeDetecting: '正在检测市场状态...',
+    roundRunning: '正在执行第 {round} 轮优化...',
   },
 }

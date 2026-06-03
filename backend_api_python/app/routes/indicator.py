@@ -1577,18 +1577,24 @@ def call_indicator():
         df['close'] = df['close'].astype('float64')
         df['volume'] = df['volume'].astype('float64')
         
-        # 调用指标
-        result_df = indicator_caller.call_indicator(indicator_ref, df, params)
-        
+        # 调用指标 — 返回 (df, output_dict) 元组
+        result_df, output_dict = indicator_caller.call_indicator(indicator_ref, df, params)
+
         # 将DataFrame转换为JSON格式（前端可以使用的格式）
         result_dict = result_df.to_dict(orient='records')
-        
+
+        # 从 output dict 中提取 plots 和 signals（供前端渲染图表曲线和信号标记）
+        plots = output_dict.get('plots', []) if output_dict else []
+        signals = output_dict.get('signals', []) if output_dict else []
+
         return jsonify({
             "code": 1,
             "msg": "success",
             "data": {
                 "df": result_dict,
-                "columns": list(result_df.columns)
+                "columns": list(result_df.columns),
+                "plots": plots,
+                "signals": signals,
             }
         })
         

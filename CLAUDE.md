@@ -24,7 +24,7 @@ cd backend_api_python
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp env.example .env                   # edit .env (SECRET_KEY, DATABASE_URL, ADMIN_USER/PASSWORD)
-python run.py                         # Flask dev server on :5000 with auto-reload
+python run.py                         # Flask dev server on :5888 with auto-reload
 ```
 
 ### Backend tests
@@ -66,7 +66,7 @@ node scripts/i18n-fill-ai.js --all    # AI-translate all missing keys (needs ANT
 ```bash
 cd electron && pnpm install            # install Electron dependencies
 cd electron && pnpm run build          # TypeScript build
-cd electron && pnpm run dev            # dev mode (requires Flask running on :5000)
+cd electron && pnpm run dev            # dev mode (requires Flask running on :5888)
 ./scripts/electron-dev.sh             # auto-start Flask + Electron
 cd electron && pnpm run dist:mac       # build macOS DMG
 ```
@@ -78,7 +78,7 @@ cd electron && pnpm run dist:mac       # build macOS DMG
 | Layer | Tech | Port |
 |-------|------|------|
 | Frontend | Vue 3 + Ant Design Vue 4 + ECharts + TypeScript | 8888 (nginx) |
-| Backend | Flask 3 + Gunicorn | 5000 |
+| Backend | Flask 3 + Gunicorn | 5888 |
 | Database | DuckDB (embedded, single-file) | — |
 | Desktop | Electron 33 + electron-builder | — |
 
@@ -135,3 +135,18 @@ Thin MCP (Model Context Protocol) gateway that proxies AI agent requests to the 
 - `docker-compose.ghcr.yml` — pulls both from GHCR (zero-clone deploy)
 - Frontend image tag resolution: `FRONTEND_TAG` → `IMAGE_TAG` → `latest`
 - Railway support via `backend_api_python/railway.json` and `mcp_server/railway.json`
+
+## UI Design System
+
+All frontend UI changes MUST follow the design system defined in **DESIGN.md** at the project root. Key mandatory rules:
+
+1. **CSS variables only** — never hardcode color hex values in component styles; always use `var(--color-*)` tokens from `AxiQuant-Vue3/src/assets/theme.css`
+2. **Dark fintech theme** — the entire app uses Ant Design Vue's `darkAlgorithm` with gold primary (#F59E0B); never introduce light-mode surfaces or Ant Design blue (#1890ff)
+3. **Inter font** — use `var(--font-family)` and the type scale tokens (`--font-size-*`); never add other font families
+4. **Financial colors** — profit/loss always use `var(--color-profit)` / `var(--color-loss)`, never raw green/red hex
+5. **ECharts dark theme** — all charts use the dark fintech palette (gold series, muted-foreground labels, transparent background); see DESIGN.md for the full theme config
+6. **Interaction states** — hover uses `var(--color-hover)`, active/selected uses `var(--color-active)` + `var(--color-active-border)`
+7. **Glassmorphism** — only on the header bar (`var(--glass-bg)` + `var(--glass-blur)`); never on cards or content surfaces
+8. **Radius** — `borderRadius: 8` everywhere via Ant theme tokens; never mix arbitrary radius values
+
+Before creating or modifying any Vue component's `<style>` section, read DESIGN.md first.

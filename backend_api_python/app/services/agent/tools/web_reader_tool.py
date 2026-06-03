@@ -1,7 +1,10 @@
-"""Web reader tool: fetch a URL as Markdown text via the Jina Reader API.
+"""Web reader tool: TinyFish Fetch (primary) with Jina Reader fallback.
 
-Adapted from Vibe-Trading ``agent/src/tools/web_reader_tool.py``.
-Removed Vibe-Trading-specific imports (security scanner, emit_progress).
+Primary: TinyFish Fetch API (https://api.fetch.tinyfish.ai)
+  - Renders pages in a real browser, extracts clean markdown
+  - Requires API key (X-API-Key header)
+Fallback: Jina Reader API (https://r.jina.ai/)
+  - Free, no API key required
 """
 
 from __future__ import annotations
@@ -9,6 +12,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import logging
+from typing import Any
 from urllib.parse import urlsplit
 
 import requests
@@ -17,8 +21,6 @@ import importlib.util
 import sys
 from pathlib import Path
 
-# Import BaseTool from the parent-level tools.py via importlib to avoid
-# circular import (the sub-package __init__.py shadows the parent module).
 _parent_mod_path = Path(__file__).resolve().parent.parent / "tools.py"
 _spec = importlib.util.spec_from_file_location("_axiquant_agent_tools_base", str(_parent_mod_path))
 _parent_mod = importlib.util.module_from_spec(_spec)
@@ -28,14 +30,25 @@ BaseTool = _parent_mod.BaseTool
 
 logger = logging.getLogger(__name__)
 
+TINYFISH_FETCH_URL = "https://api.fetch.tinyfish.ai"
 _JINA_PREFIX = "https://r.jina.ai/"
 _TIMEOUT = 30
 _MAX_LENGTH = 8000
 _CACHED_MARKER = "Warning: This is a cached snapshot"
 
 
+def _get_tinyfish_api_key() -> str:
+    """Retrieve TinyFish API key from config."""
+    try:
+        from app.config.api_keys import APIKeys
+        return APIKeys.TINYFISH_API_KEY or ""
+    except Exception:
+        import os
+        return os.getenv("TINYFISH_API_KEY", "")
+
+
 def _url_allowed(url: str) -> tuple[bool, str]:
-    """Return whether a URL is safe to forward to the remote reader service."""
+    """Return whether a URL is safe to forward to a remote reader service."""
     try:
         parsed = urlsplit(url.strip())
     except ValueError:
@@ -71,78 +84,133 @@ def _url_allowed(url: str) -> tuple[bool, str]:
     return True, ""
 
 
-def read_url(url: str, no_cache: bool = False) -> str:
-    """Fetch web page content via the Jina Reader API.
+def _fetch_tinyfish(url: str) -> dict:
+    """Fetch URL content via TinyFish Fetch API. Raises on failure."""
+    api_key = _get_tinyfish_api_key()
+    if not api_key:
+        raise ValueError("TinyFish API key not configured")
 
-    The full URL (including query string) is sent to the third-party Jina
-    Reader service (r.jina.ai); never pass credentials/tokens or private
-    addresses. Results may be a cached snapshot.
+    resp = requests.post(
+        TINYFISH_FETCH_URL,
+        json={"urls": [url], "format": "markdown"},
+        headers={
+            "X-API-Key": api_key,
+            "Content-Type": "application/json",
+        },
+        timeout=_TIMEOUT,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+
+    results = data.get("results", [])
+    errors = data.get("errors", [])
+
+    if errors and not results:
+        err = errors[0]
+        raise RuntimeError(f"TinyFish fetch error: {err.get('error', 'unknown')}")
+
+    if not results:
+        raise RuntimeError("TinyFish returned empty results")
+
+    item = results[0]
+    text = item.get("text", "") or ""
+    title = item.get("title", "") or ""
+
+    if len(text) > _MAX_LENGTH:
+        text = text[:_MAX_LENGTH] + f"\n\n... (truncated, total {len(item.get('text', ''))} chars)"
+
+    return {
+        "status": "ok",
+        "title": title,
+        "url": item.get("final_url") or url,
+        "content": text,
+        "length": len(item.get("text", "") or ""),
+        "source": "tinyfish",
+    }
+
+
+def _fetch_jina(url: str, no_cache: bool = False) -> dict:
+    """Fetch URL content via Jina Reader API (fallback)."""
+    headers = {"Accept": "text/markdown"}
+    if no_cache:
+        headers["x-no-cache"] = "true"
+
+    resp = requests.get(
+        f"{_JINA_PREFIX}{url}",
+        headers=headers,
+        timeout=_TIMEOUT,
+    )
+    if resp.status_code != 200:
+        raise RuntimeError(f"Jina Reader HTTP {resp.status_code}: {resp.text[:300]}")
+
+    text = resp.text
+    title = ""
+    for line in text.split("\n"):
+        if line.startswith("Title:"):
+            title = line[6:].strip()
+            break
+
+    full_length = len(text)
+    if len(text) > _MAX_LENGTH:
+        text = text[:_MAX_LENGTH] + f"\n\n... (truncated, total {full_length} chars)"
+
+    result = {
+        "status": "ok",
+        "title": title,
+        "url": url,
+        "content": text,
+        "length": full_length,
+        "source": "jina",
+    }
+    if _CACHED_MARKER in resp.text:
+        result["cached"] = True
+    return result
+
+
+def read_url(url: str, no_cache: bool = False) -> str:
+    """Fetch web page content. TinyFish primary, Jina Reader fallback.
 
     Args:
         url: Target URL.
-        no_cache: When true, ask the reader for a fresh (uncached) fetch.
+        no_cache: When true, ask for a fresh (uncached) fetch.
 
     Returns:
-        JSON result with title, content, url; ``cached: true`` is added
-        when the reader served a stale snapshot.
+        JSON result with title, content, url, source.
     """
     target_url = url.strip()
     allowed, error = _url_allowed(target_url)
     if not allowed:
         return json.dumps({"status": "error", "error": error}, ensure_ascii=False)
 
+    # Primary: TinyFish Fetch
     try:
-        headers = {"Accept": "text/markdown"}
-        if no_cache:
-            headers["x-no-cache"] = "true"
-        resp = requests.get(
-            f"{_JINA_PREFIX}{target_url}",
-            headers=headers,
-            timeout=_TIMEOUT,
-        )
-        if resp.status_code != 200:
-            logger.warning("read_url upstream HTTP %s: %s", resp.status_code, resp.text[:500])
-            return json.dumps({
-                "status": "error",
-                "error": f"remote reader returned HTTP {resp.status_code}: {resp.text[:500]}",
-            }, ensure_ascii=False)
-
-        text = resp.text
-        title = ""
-        for line in text.split("\n"):
-            if line.startswith("Title:"):
-                title = line[6:].strip()
-                break
-
-        if len(text) > _MAX_LENGTH:
-            text = text[:_MAX_LENGTH] + f"\n\n... (truncated, total {len(resp.text)} chars)"
-
-        result = {
-            "status": "ok",
-            "title": title,
-            "url": target_url,
-            "content": text,
-            "length": len(resp.text),
-        }
-        if _CACHED_MARKER in resp.text:
-            result["cached"] = True
+        result = _fetch_tinyfish(target_url)
         return json.dumps(result, ensure_ascii=False)
+    except Exception as exc:
+        logger.info("TinyFish Fetch unavailable (%s), trying Jina fallback", exc)
 
+    # Fallback: Jina Reader
+    try:
+        result = _fetch_jina(target_url, no_cache=no_cache)
+        return json.dumps(result, ensure_ascii=False)
     except requests.Timeout:
         return json.dumps({"status": "error", "error": f"Request timed out ({_TIMEOUT}s)"}, ensure_ascii=False)
     except Exception as exc:
-        logger.warning("read_url request failed: %s", exc)
+        logger.warning("All fetch backends failed: %s", exc)
         return json.dumps(
-            {"status": "error", "error": f"remote reader request failed: {exc}"},
+            {"status": "error", "error": f"All fetch backends failed: {exc}"},
             ensure_ascii=False,
         )
 
 
 class WebReaderTool(BaseTool):
-    """Web reader tool: fetch web pages as Markdown via Jina Reader."""
+    """Fetch web pages as Markdown via TinyFish (primary) or Jina Reader (fallback)."""
 
     name = "read_url"
-    description = "Fetch web page content: provide a URL and receive the page as Markdown text. Useful for reading docs, articles, API references, etc."
+    description = (
+        "Fetch web page content: provide a URL and receive the page as clean Markdown text. "
+        "Useful for reading docs, articles, API references, etc."
+    )
     parameters = {
         "type": "object",
         "properties": {
@@ -154,12 +222,4 @@ class WebReaderTool(BaseTool):
     repeatable = True
 
     def execute(self, **kwargs: Any) -> str:
-        """Fetch web page content.
-
-        Args:
-            **kwargs: Must include url; optionally no_cache.
-
-        Returns:
-            JSON string with page content or error.
-        """
         return read_url(kwargs["url"], no_cache=bool(kwargs.get("no_cache", False)))

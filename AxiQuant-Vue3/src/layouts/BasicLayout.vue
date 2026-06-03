@@ -1,5 +1,5 @@
 <template>
-  <a-layout style="min-height: 100vh">
+  <a-layout style="min-height: 100vh; height: 100vh">
     <a-layout-sider
       v-model:collapsed="collapsed"
       theme="dark"
@@ -45,15 +45,15 @@
         </a-menu-item>
       </a-menu>
     </a-layout-sider>
-    <a-layout>
-      <a-layout-header style="background: #fff; padding: 0 24px; display: flex; align-items: center; justify-content: space-between">
-        <span style="font-size: 16px; font-weight: 500">{{ currentTitle }}</span>
+    <a-layout style="height: 100%">
+      <a-layout-header class="app-header">
+        <span class="header-title">{{ currentTitle }}</span>
         <a-button type="text" @click="handleLogout">
           <template #icon><LogoutOutlined /></template>
           {{ $t('menu.logout') }}
         </a-button>
       </a-layout-header>
-      <a-layout-content style="margin: 16px">
+      <a-layout-content class="app-content">
         <router-view />
       </a-layout-content>
     </a-layout>
@@ -123,5 +123,30 @@ function handleLogout(): void {
   font-size: 18px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.app-header {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header-title {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-foreground);
+}
+
+.app-content {
+  margin: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 </style>

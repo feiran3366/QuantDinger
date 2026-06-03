@@ -12,8 +12,16 @@
     </div>
     <div class="message-body">
       <AgentThinkingIndicator
-        v-if="message.role === 'assistant' && message.isStreaming && !message.content"
+        v-if="message.role === 'assistant' && message.thinking?.length"
+        :blocks="message.thinking"
       />
+      <div
+        v-if="message.role === 'assistant' && message.isStreaming && !message.content && !message.thinking?.length"
+        class="thinking-placeholder"
+      >
+        <a-spin size="small" />
+        <span class="thinking-placeholder-text">{{ t('agent.thinking') }}</span>
+      </div>
       <div v-if="message.content" class="message-content">
         <MarkdownRenderer
           v-if="message.role === 'assistant'"
@@ -26,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import type { AgentMessage } from '@/composables/useAgentChat'
 import MarkdownRenderer from '@/components/common/MarkdownRenderer.vue'
 import AgentThinkingIndicator from './AgentThinkingIndicator.vue'
@@ -33,6 +42,8 @@ import AgentThinkingIndicator from './AgentThinkingIndicator.vue'
 defineProps<{
   message: AgentMessage
 }>()
+
+const { t } = useI18n()
 </script>
 
 <style scoped>
@@ -43,7 +54,7 @@ defineProps<{
 }
 
 .message-item--user {
-  flex-direction: row;
+  flex-direction: row-reverse;
 }
 
 .message-item--assistant {
@@ -52,6 +63,11 @@ defineProps<{
 
 .message-avatar {
   flex-shrink: 0;
+}
+
+.message-item--user .message-body {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .avatar {
@@ -66,13 +82,13 @@ defineProps<{
 }
 
 .avatar--user {
-  background: #f0f0f0;
-  color: #595959;
+  background: var(--color-hover);
+  color: var(--color-muted-foreground);
 }
 
 .avatar--assistant {
-  background: #1890ff;
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .message-body {
@@ -80,14 +96,32 @@ defineProps<{
   min-width: 0;
 }
 
+.thinking-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.thinking-placeholder-text {
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  animation: thinking-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes thinking-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
 .message-content {
   max-width: 85%;
 }
 
 .message-item--user .message-content {
-  background: #e6f7ff;
+  background: var(--color-active);
   padding: 10px 14px;
-  border-radius: 12px 12px 12px 4px;
+  border-radius: 12px 12px 4px 12px;
 }
 
 .message-item--assistant .message-content {
@@ -98,5 +132,6 @@ defineProps<{
   margin: 0;
   line-height: 1.6;
   font-size: 14px;
+  color: var(--color-foreground);
 }
 </style>

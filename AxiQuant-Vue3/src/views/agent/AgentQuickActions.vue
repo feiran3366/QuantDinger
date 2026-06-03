@@ -5,7 +5,7 @@
         v-for="action in actions"
         :key="action.key"
         class="quick-action-card"
-        @click="emit('send', action.prompt)"
+        @click="emit('fill', action.prompt)"
       >
         <component :is="action.icon" class="quick-action-icon" />
         <div class="quick-action-label">{{ t(action.labelKey) }}</div>
@@ -29,7 +29,7 @@ import {
 const { t } = useI18n()
 
 const emit = defineEmits<{
-  send: [prompt: string]
+  fill: [prompt: string]
 }>()
 
 const actions = [
@@ -38,35 +38,35 @@ const actions = [
     icon: SearchOutlined,
     labelKey: 'agent.quickActions.industryResearch',
     descKey: 'agent.quickActions.industryResearchDesc',
-    prompt: '请帮我分析一下当前热门行业的投资机会和风险',
+    prompt: '请帮我分析一下[行业名称]的投资机会和风险',
   },
   {
     key: 'stock-filter',
     icon: StockOutlined,
     labelKey: 'agent.quickActions.stockFilter',
     descKey: 'agent.quickActions.stockFilterDesc',
-    prompt: '帮我筛选符合条件的股票，给出筛选逻辑和结果',
+    prompt: '帮我筛选符合条件的股票，筛选条件：',
   },
   {
     key: 'stock-analysis',
     icon: BarChartOutlined,
     labelKey: 'agent.quickActions.stockAnalysis',
     descKey: 'agent.quickActions.stockAnalysisDesc',
-    prompt: '请帮我分析某只股票的技术面和基本面',
+    prompt: '请帮我分析[股票名称/代码]的技术面和基本面',
   },
   {
     key: 'financial-report',
     icon: FileTextOutlined,
     labelKey: 'agent.quickActions.financialReport',
     descKey: 'agent.quickActions.financialReportDesc',
-    prompt: '帮我解读最新财报数据，分析营收和利润趋势',
+    prompt: '帮我解读[公司名称]最新财报数据，分析营收和利润趋势',
   },
   {
     key: 'indicator-generate',
     icon: CodeOutlined,
     labelKey: 'agent.quickActions.indicatorGenerate',
     descKey: 'agent.quickActions.indicatorGenerateDesc',
-    prompt: '帮我生成一个量化交易指标代码',
+    prompt: '帮我生成一个量化交易指标代码，指标逻辑：',
   },
   {
     key: 'trade-review',
@@ -94,37 +94,37 @@ const actions = [
 }
 
 .quick-action-card {
-  background: #fff;
-  border: 1px solid #e8e8e8;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   padding: 20px 16px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-duration) var(--transition-easing);
   text-align: center;
 }
 
 .quick-action-card:hover {
-  border-color: #1890ff;
-  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15);
   transform: translateY(-2px);
 }
 
 .quick-action-icon {
   font-size: 24px;
-  color: #1890ff;
+  color: var(--color-primary);
   margin-bottom: 8px;
 }
 
 .quick-action-label {
   font-size: 14px;
   font-weight: 600;
-  color: #262626;
+  color: var(--color-foreground);
   margin-bottom: 4px;
 }
 
 .quick-action-desc {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--color-muted-foreground);
   line-height: 1.4;
 }
 </style>

@@ -14,6 +14,27 @@ const props = defineProps<{
 const chartRef = ref<HTMLDivElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 
+const DARK_THEME_OPTION = {
+  backgroundColor: 'transparent',
+  textStyle: { color: '#F8FAFC' },
+  legend: { textStyle: { color: '#94A3B8' } },
+  tooltip: {
+    backgroundColor: '#272F42',
+    borderColor: '#334155',
+    textStyle: { color: '#F8FAFC' },
+  },
+  xAxis: {
+    axisLine: { lineStyle: { color: '#334155' } },
+    axisLabel: { color: '#94A3B8' },
+    splitLine: { lineStyle: { color: '#253349' } },
+  },
+  yAxis: {
+    axisLine: { lineStyle: { color: '#334155' } },
+    axisLabel: { color: '#94A3B8' },
+    splitLine: { lineStyle: { color: '#253349' } },
+  },
+}
+
 function initChart(): void {
   if (!chartRef.value) return
 
@@ -23,13 +44,17 @@ function initChart(): void {
   const equityValues = props.snapshots.map((s) => s.equity)
 
   chartInstance.setOption({
+    ...DARK_THEME_OPTION,
     tooltip: {
+      ...DARK_THEME_OPTION.tooltip,
       trigger: 'axis',
     },
     xAxis: {
+      ...DARK_THEME_OPTION.xAxis,
       type: 'category',
       data: timestamps,
       axisLabel: {
+        ...DARK_THEME_OPTION.xAxis.axisLabel,
         formatter: (value: string) => {
           const d = new Date(value)
           return `${d.getMonth() + 1}/${d.getDate()}`
@@ -37,8 +62,10 @@ function initChart(): void {
       },
     },
     yAxis: {
+      ...DARK_THEME_OPTION.yAxis,
       type: 'value',
       axisLabel: {
+        ...DARK_THEME_OPTION.yAxis.axisLabel,
         formatter: (value: number) => value.toLocaleString(),
       },
     },
@@ -47,9 +74,9 @@ function initChart(): void {
         type: 'line',
         data: equityValues,
         smooth: true,
-        lineStyle: { width: 2 },
-        areaStyle: { opacity: 0.15 },
-        itemStyle: { color: '#1890ff' },
+        lineStyle: { width: 2, color: '#F59E0B' },
+        areaStyle: { opacity: 0.15, color: '#F59E0B' },
+        itemStyle: { color: '#F59E0B' },
       },
     ],
     grid: {

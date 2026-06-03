@@ -75,14 +75,28 @@ class ChatLLM:
         model_name: Model name.
     """
 
-    def __init__(self, model_name: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        model_name: Optional[str] = None,
+        provider: Optional[str] = None,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+    ) -> None:
         """Initialize ChatLLM.
 
         Args:
             model_name: Model name; defaults to the environment variable value.
+            provider: Override LLM provider (bypasses LANGCHAIN_PROVIDER env).
+            api_key: Override API key (bypasses provider env lookup).
+            base_url: Override base URL (bypasses provider env lookup).
         """
         self.model_name = model_name
-        self._llm = build_llm(model_name=model_name)
+        self._llm = build_llm(
+            model_name=model_name,
+            provider=provider,
+            api_key=api_key,
+            base_url=base_url,
+        )
 
     def chat(self, messages: List[Dict[str, Any]], tools: Optional[List[Dict[str, Any]]] = None, timeout: Optional[int] = None) -> LLMResponse:
         """Call the LLM synchronously.
@@ -105,17 +119,21 @@ class ChatLLM:
         messages: List[Dict[str, Any]],
         tools: Optional[List[Dict[str, Any]]] = None,
         on_text_chunk: Optional[Any] = None,
+        on_reasoning_chunk: Optional[Any] = None,
         timeout: Optional[int] = None,
     ) -> LLMResponse:
         """Stream the LLM and optionally forward text deltas (e.g. thinking).
 
         Iterates AIMessageChunk; each text delta invokes ``on_text_chunk``.
+        Reasoning deltas (from providers like DeepSeek/Qwen) invoke
+        ``on_reasoning_chunk``.
         Aggregates chunks into one response; on failure falls back to ``chat()``.
 
         Args:
             messages: Messages in OpenAI format.
             tools: Tool definitions for function calling.
             on_text_chunk: Optional callback ``(delta: str) -> None``.
+            on_reasoning_chunk: Optional callback ``(delta: str) -> None``.
             timeout: Optional per-call timeout in seconds.
 
         Returns:
@@ -128,6 +146,9 @@ class ChatLLM:
             for chunk in llm.stream(messages, config=config):
                 if chunk.content and on_text_chunk:
                     on_text_chunk(chunk.content)
+                reasoning_delta = chunk.additional_kwargs.get("reasoning_content")
+                if reasoning_delta and on_reasoning_chunk:
+                    on_reasoning_chunk(reasoning_delta)
                 accumulated = chunk if accumulated is None else accumulated + chunk
             if accumulated is None:
                 return LLMResponse(content="", tool_calls=[], finish_reason="stop")

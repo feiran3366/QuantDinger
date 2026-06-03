@@ -3,13 +3,12 @@ Search service v2.0 - 增强版搜索服务
 整合多个搜索引擎，支持 API Key 轮换和故障转移
 
 支持的搜索引擎（按优先级）：
+0. TinyFish - 低延迟结构化搜索
 1. Tavily - 专为AI设计，免费1000次/月
 2. SerpAPI - Google/Bing 结果抓取
 3. Google CSE - 自定义搜索引擎
 4. Bing Search API
 5. DuckDuckGo - 免费兜底
-
-参考：daily_stock_analysis-main/src/search_service.py
 """
 import requests
 import json
@@ -206,6 +205,70 @@ class BaseSearchProvider(ABC):
             return domain or '未知来源'
         except:
             return '未知来源'
+
+
+class TinyFishSearchProvider(BaseSearchProvider):
+    """
+    TinyFish 搜索引擎
+
+    特点：
+    - 结构化搜索结果，兼容 Tavily/Brave 格式
+    - 支持地理位置和语言参数
+    - 低延迟
+
+    文档：https://docs.tinyfish.ai/api-reference/search-the-web
+    """
+
+    SEARCH_URL = "https://api.search.tinyfish.ai"
+
+    def __init__(self, api_key: str):
+        super().__init__([api_key], "TinyFish")
+
+    def _do_search(self, query: str, api_key: str, max_results: int, days: int = 7) -> SearchResponse:
+        """执行 TinyFish 搜索"""
+        try:
+            resp = requests.get(
+                self.SEARCH_URL,
+                params={"query": query, "location": "CN", "language": "zh"},
+                headers={"X-API-Key": api_key},
+                timeout=15,
+            )
+
+            if resp.status_code != 200:
+                return SearchResponse(
+                    query=query,
+                    results=[],
+                    provider=self.name,
+                    success=False,
+                    error_message=f"HTTP {resp.status_code}: {resp.text[:200]}"
+                )
+
+            data = resp.json()
+            results = []
+            for item in data.get("results", [])[:max_results]:
+                results.append(SearchResult(
+                    title=item.get("title", ""),
+                    snippet=item.get("snippet", "")[:500],
+                    url=item.get("url", ""),
+                    source=self._extract_domain(item.get("url", "")),
+                    published_date=None,
+                ))
+
+            return SearchResponse(
+                query=query,
+                results=results,
+                provider=self.name,
+                success=True,
+            )
+
+        except Exception as e:
+            return SearchResponse(
+                query=query,
+                results=[],
+                provider=self.name,
+                success=False,
+                error_message=str(e)
+            )
 
 
 class TavilySearchProvider(BaseSearchProvider):
@@ -739,7 +802,13 @@ class SearchService:
     def _init_providers(self):
         """初始化搜索引擎（按优先级排序）"""
         from app.config import APIKeys
-        
+
+        # 0. TinyFish（推荐，低延迟）
+        tinyfish_key = APIKeys.TINYFISH_API_KEY
+        if tinyfish_key:
+            self._providers.append(TinyFishSearchProvider(tinyfish_key))
+            logger.info("已配置 TinyFish 搜索")
+
         # 1. Tavily（AI优化搜索）
         tavily_keys = APIKeys.TAVILY_API_KEYS
         if tavily_keys:

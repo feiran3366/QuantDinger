@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getCreditsLog } from '@/api/profile'
 import type { CreditsLogItem } from '@/api/profile'
@@ -85,12 +85,12 @@ onMounted(() => {
 
 <style scoped>
 .amount-positive {
-  color: #52c41a;
+  color: var(--color-profit);
   font-weight: 600;
 }
 
 .amount-negative {
-  color: #ff4d4f;
+  color: var(--color-loss);
   font-weight: 600;
 }
 </style>

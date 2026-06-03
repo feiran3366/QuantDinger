@@ -12,9 +12,10 @@
       <AgentMessageList
         :messages="messages"
         :is-streaming="isStreaming"
-        @quick-send="handleSend"
+        @fill-input="handleFillInput"
       />
       <AgentInputBar
+        v-model:text="inputText"
         :is-streaming="isStreaming"
         @send="handleSend"
       />
@@ -34,11 +35,13 @@ const {
   sessions,
   currentSessionId,
   isStreaming,
+  inputText,
   loadSessions,
   newSession,
   switchSession,
   removeSession,
   sendMessage,
+  fillInput,
 } = useAgentChat()
 
 onMounted(() => {
@@ -49,8 +52,8 @@ function handleNewSession(): void {
   newSession()
 }
 
-function handleSwitchSession(id: string): void {
-  switchSession(id)
+async function handleSwitchSession(id: string): Promise<void> {
+  await switchSession(id)
 }
 
 function handleRemoveSession(id: string): void {
@@ -60,15 +63,20 @@ function handleRemoveSession(id: string): void {
 function handleSend(content: string): void {
   sendMessage(content)
 }
+
+function handleFillInput(prompt: string): void {
+  fillInput(prompt)
+}
 </script>
 
 <style scoped>
 .agent-chat-page {
   display: flex;
   height: 100%;
-  background: #fff;
-  border-radius: 8px;
+  flex: 1;
   overflow: hidden;
+  background: var(--color-card);
+  border-radius: 8px;
 }
 
 .chat-sidebar {

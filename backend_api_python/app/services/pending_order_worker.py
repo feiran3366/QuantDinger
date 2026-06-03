@@ -751,22 +751,22 @@ class PendingOrderWorker:
             except Exception:
                 stale_sec = 0
             if stale_sec > 0:
+                stale_interval_clause = f"INTERVAL '{stale_sec} seconds'"
                 with get_db_connection() as db:
                     cur = db.cursor()
                     cur.execute(
-                        """
+                        f"""
                         UPDATE pending_orders
                         SET status = 'pending',
-                            updated_at = NOW(),
+                            updated_at = current_timestamp,
                             dispatch_note = CASE
                                 WHEN dispatch_note IS NULL OR dispatch_note = '' THEN 'requeued_stale_processing'
                                 ELSE dispatch_note
                             END
                         WHERE status = 'processing'
-                          AND (updated_at IS NULL OR updated_at < NOW() - INTERVAL '%s seconds')
+                          AND (updated_at IS NULL OR updated_at < current_timestamp - {stale_interval_clause})
                           AND (attempts < max_attempts)
                         """,
-                        (stale_sec,),
                     )
                     db.commit()
                     cur.close()
@@ -780,7 +780,7 @@ class PendingOrderWorker:
                     WHERE status = 'pending'
                       AND (attempts < max_attempts)
                     ORDER BY priority DESC, id ASC
-                    LIMIT %s
+                    LIMIT ?
                     """,
                     (int(limit),),
                 )

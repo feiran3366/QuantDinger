@@ -1170,6 +1170,33 @@ CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_user ON qd_agent_paper_orders(
 CREATE INDEX IF NOT EXISTS idx_agent_paper_orders_token ON qd_agent_paper_orders(agent_token_id);
 
 -- =============================================================================
+-- Kline Bar Cache
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS qd_kline_bars (
+    market      VARCHAR NOT NULL,
+    symbol      VARCHAR NOT NULL,
+    timeframe   VARCHAR NOT NULL,
+    time        INTEGER NOT NULL,
+    open        DOUBLE PRECISION NOT NULL,
+    high        DOUBLE PRECISION NOT NULL,
+    low         DOUBLE PRECISION NOT NULL,
+    close       DOUBLE PRECISION NOT NULL,
+    volume      DOUBLE PRECISION DEFAULT 0,
+    PRIMARY KEY (market, symbol, timeframe, time)
+);
+
+CREATE TABLE IF NOT EXISTS qd_kline_coverage (
+    market      VARCHAR NOT NULL,
+    symbol      VARCHAR NOT NULL,
+    timeframe   VARCHAR NOT NULL,
+    first_time  INTEGER,
+    last_time   INTEGER,
+    bar_count   INTEGER DEFAULT 0,
+    last_fetch_at TIMESTAMP DEFAULT current_timestamp,
+    PRIMARY KEY (market, symbol, timeframe)
+);
+
+-- =============================================================================
 -- Completion Notice
 -- =============================================================================
 DO $$

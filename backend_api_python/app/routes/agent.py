@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import queue
 import threading
 from typing import Any, Dict, Optional
@@ -131,6 +132,30 @@ def delete_session(session_id: int) -> tuple[Response, int]:
     return jsonify({"code": 1, "msg": "Deleted"}), 200
 
 
+@agent_bp.route("/sessions/<int:session_id>", methods=["PATCH"])
+def update_session(session_id: int) -> tuple[Response, int]:
+    """Update session fields (title, model_provider, model_name, system_prompt).
+
+    JSON body:
+      title          -- new session title
+      model_provider -- LLM provider name
+      model_name     -- LLM model name
+      system_prompt  -- system prompt text
+    """
+    from app.services.agent.session import SessionService
+
+    data = request.get_json() or {}
+    allowed = {"title", "model_provider", "model_name", "system_prompt"}
+    updates = {k: v for k, v in data.items() if k in allowed and v}
+
+    if not updates:
+        return jsonify({"code": 0, "msg": "No valid fields to update"}), 400
+
+    SessionService.update_session(session_id, **updates)
+    session = SessionService.get_session(session_id)
+    return jsonify({"code": 1, "data": session}), 200
+
+
 # ── SSE Chat ────────────────────────────────────────────────────────────
 
 _SENTINEL: Optional[dict] = None  # Signal that the loop has finished
@@ -181,20 +206,48 @@ def agent_chat() -> tuple[Response, int]:
             from app.services.agent.session import SessionService
             from app.services.agent.skills import SkillsLoader
             from app.services.agent.persistent_memory import PersistentMemory
-
-            # Import build_registry from the tools sub-package
             from app.services.agent.tools import build_registry
+            from app.services.agent.providers.chat import ChatLLM
+            from app.utils.db_duckdb import DuckDBManager
 
             registry = build_registry()
 
-            # ChatLLM uses env-driven provider; model_name overrides the model
-            from app.services.agent.providers.chat import ChatLLM
-            llm = ChatLLM(model_name=model_name) if model_name else ChatLLM()
+            # Read LLM config from qd_config (set via Settings > LLM Config page)
+            def _read_config(key: str) -> str:
+                row = DuckDBManager.execute_one(
+                    "SELECT value FROM qd_config WHERE key = ?", [key]
+                )
+                return (row.get("value", "") or "") if row else ""
+
+            llm_provider = _read_config("llm_provider") or os.getenv("LLM_PROVIDER", os.getenv("LANGCHAIN_PROVIDER", ""))
+            llm_model = _read_config("llm_model") or os.getenv("CUSTOM_MODEL", os.getenv("LANGCHAIN_MODEL_NAME", ""))
+            llm_api_key_raw = _read_config("llm_api_key")
+            llm_base_url = _read_config("llm_base_url") or os.getenv("CUSTOM_API_URL", os.getenv("OPENAI_BASE_URL", ""))
+
+            # Decrypt API key if encrypted
+            llm_api_key = llm_api_key_raw
+            if llm_api_key and not llm_api_key.startswith("sk-"):
+                try:
+                    from app.utils.credential_crypto import decrypt_credential_blob
+                    decrypted = decrypt_credential_blob(llm_api_key)
+                    if decrypted:
+                        llm_api_key = decrypted
+                except Exception:
+                    pass  # Not encrypted or decryption failed — use as-is
+
+            # Override model from request body if provided
+            effective_model = model_name or llm_model
+
+            llm = ChatLLM(
+                model_name=effective_model,
+                provider=llm_provider,
+                api_key=llm_api_key or None,
+                base_url=llm_base_url or None,
+            )
 
             memory = PersistentMemory()
-            skills_loader = SkillsLoader()  # defaults to bundled skills dir
+            skills_loader = SkillsLoader()
 
-            # Get message history from DuckDB
             history = SessionService.get_message_history(session_id)
 
             loop = AgentLoop(
@@ -207,7 +260,6 @@ def agent_chat() -> tuple[Response, int]:
 
             result = loop.run(user_message, history=history, session_id=str(session_id))
 
-            # Save assistant response to DuckDB
             SessionService.add_message(
                 session_id,
                 "assistant",
@@ -215,7 +267,6 @@ def agent_chat() -> tuple[Response, int]:
                 reasoning=result.get("reasoning", ""),
             )
 
-            # Push final result
             event_queue.put({"type": "done", "data": result})
 
         except Exception as exc:

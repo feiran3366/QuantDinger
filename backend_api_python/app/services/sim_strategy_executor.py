@@ -84,7 +84,7 @@ class SimStrategyExecutor:
             status_row = DuckDBManager.execute_one(
                 "SELECT status FROM qd_sim_strategy WHERE id = ?", [sim_strategy_id]
             )
-            if not status_row or status_row[0] != "running":
+            if not status_row or status_row["status"] != "running":
                 logger.info("SimStrategy %d no longer running, exiting loop", sim_strategy_id)
                 break
 
@@ -207,19 +207,19 @@ class SimStrategyExecutor:
         if not row:
             return None
         return {
-            "id": row[0],
-            "user_id": row[1],
-            "strategy_name": row[2],
-            "strategy_id": row[3],
-            "indicator_id": row[4],
-            "symbol": row[5],
-            "exchange": row[6],
-            "initial_capital": row[7],
-            "position_ratio": row[8],
-            "stop_loss_pct": row[9],
-            "timeframe": row[10],
-            "notification_config": row[11] if row[11] else "",
-            "status": row[12],
+            "id": row["id"],
+            "user_id": row["user_id"],
+            "strategy_name": row["strategy_name"],
+            "strategy_id": row["strategy_id"],
+            "indicator_id": row["indicator_id"],
+            "symbol": row["symbol"],
+            "exchange": row["exchange"],
+            "initial_capital": row["initial_capital"],
+            "position_ratio": row["position_ratio"],
+            "stop_loss_pct": row["stop_loss_pct"],
+            "timeframe": row["timeframe"],
+            "notification_config": row["notification_config"] if row["notification_config"] else "",
+            "status": row["status"],
         }
 
     def _fetch_current_price(self, strategy: Dict) -> Optional[float]:

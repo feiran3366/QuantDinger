@@ -6,8 +6,11 @@ Provides:
   (Task 6 will migrate all callers to the new DuckDB-native API)
 """
 import re
+import time
 from contextlib import contextmanager
 from typing import Any, Dict, List, Optional
+
+import duckdb as _duckdb_module
 
 from app.utils.db_duckdb import DuckDBManager
 
@@ -22,13 +25,13 @@ def get_db():
     return DuckDBManager
 
 
-def query_one(sql: str, params: list | None = None) -> tuple | None:
-    """查询单行"""
+def query_one(sql: str, params: list | None = None) -> dict | None:
+    """查询单行 (returns dict with column names as keys)"""
     return DuckDBManager.execute_one(sql, params)
 
 
-def query_all(sql: str, params: list | None = None) -> list:
-    """查询所有行"""
+def query_all(sql: str, params: list | None = None) -> list[dict]:
+    """查询所有行 (returns list of dicts with column names as keys)"""
     return DuckDBManager.execute(sql, params)
 
 
@@ -72,12 +75,18 @@ class DuckDBCursor:
         self._rowcount: int = 0
 
     def execute(self, query: str, args: Any = None):
-        """Execute SQL, converting %s placeholders to ? for DuckDB."""
+        """Execute SQL, converting %s placeholders to ? for DuckDB.
+
+        DuckDB is single-writer; concurrent writes can produce
+        "Conflict on update!" errors. Write operations are retried
+        with exponential back-off to survive transient conflicts.
+        """
         query = _convert_pg_placeholders(query)
 
         # Handle INSERT ... RETURNING id pattern
         is_insert = query.strip().upper().startswith('INSERT')
         has_returning_id = 'RETURNING id' in query.upper()
+        is_write = query.strip().upper().startswith(('INSERT', 'UPDATE', 'DELETE'))
 
         if args is not None and not isinstance(args, (tuple, list)):
             args = (args,)
@@ -86,7 +95,7 @@ class DuckDBCursor:
             # Try with RETURNING id appended
             q_with_id = query.rstrip(';').rstrip() + ' RETURNING id'
             try:
-                result = self._conn.execute(q_with_id, args or [])
+                result = self._retry_write(self._conn.execute, q_with_id, args or [])
                 row = result.fetchone()
                 if row is not None:
                     # row is a tuple; id is the first column for most tables
@@ -101,7 +110,10 @@ class DuckDBCursor:
                 # Table might not have an 'id' column; fall back to plain INSERT
                 pass
 
-        result = self._conn.execute(query, args or [])
+        if is_write:
+            result = self._retry_write(self._conn.execute, query, args or [])
+        else:
+            result = self._conn.execute(query, args or [])
         self._rowcount = result.fetchone() if is_insert and has_returning_id else 0
 
         if is_insert and has_returning_id:
@@ -114,6 +126,18 @@ class DuckDBCursor:
             self._rowcount = 1
 
         return result
+
+    @staticmethod
+    def _retry_write(fn, query: str, args: list, max_retries: int = 3):
+        """Retry a DuckDB write operation on 'Conflict on update!' errors."""
+        for attempt in range(max_retries):
+            try:
+                return fn(query, args)
+            except _duckdb_module.Error as exc:
+                if "Conflict" in str(exc) and attempt < max_retries - 1:
+                    time.sleep(0.05 * (2 ** attempt))
+                    continue
+                raise
 
     def fetchone(self) -> Optional[Dict[str, Any]]:
         """Fetch single row as dict."""

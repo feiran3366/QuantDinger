@@ -2,7 +2,7 @@ import { ChildProcess, spawn } from 'child_process'
 import { app } from 'electron'
 import { getFlaskExecutablePath, getAppDataDir, getResourcesDir } from './paths'
 
-const FLASK_PORT = 5000
+const FLASK_PORT = 5888
 const HEALTH_CHECK_INTERVAL = 500
 const MAX_HEALTH_CHECKS = 60
 
